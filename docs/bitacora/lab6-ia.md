@@ -165,7 +165,7 @@ docker exec "$CONT_NAME" bash -c \
 ## Entrada 8.1 — Parte H.3. Verificación complementaria de la persistencia de archivos críticos
 
 - **Herramienta:** ChatGPT.
-- **Prompt (literal, copiado tal cual):** Mensajes originales con la salida del inventario de archivos críticos, el listado del directorio dbs y las sucesivas comprobaciones de persistencia.
+- **Prompt (literal, copiado tal cual):** Salida del inventario de archivos críticos, el listado del directorio dbs y las sucesivas comprobaciones de persistencia.
 - **Código recibido (el fragmento, o la ruta del archivo donde está):**
 
 '''bash
@@ -236,3 +236,304 @@ Código complementario para conservar la evidencia:
 - **Propósito (para qué lo necesitaba):** Investigar la diferencia entre nuestra instalación y la del profesor, dado que SPFILE y password file aparecían como archivos ordinarios en lugar de enlaces simbólicos. Comprobar la existencia de archivos equivalentes dentro del volumen persistente sin modificar la configuración de Oracle.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** Desarrollar personalmente la explicación considerando que docker inspect identifica los montajes del contenedor; ls permite comprobar la existencia de los archivos; sha256sum permite comparar sus huellas digitales; cmp -s compara directamente su contenido sin mostrarlo; grep y sed permiten inspeccionar el inventario y la lógica del respaldo; cabecera.sh incorpora la identificación del alumno y de la base de datos, mientras que tee conserva la evidencia. La ejecución confirma que spfileFREE.ora y orapwFREE tienen contenido idéntico al de sus correspondientes archivos dentro de oralab-26ai-data. También permite comprobar que backup-estado.sh contempla los archivos inventariados que se encuentren fuera del volumen. No se modifica la base de datos, no se ejecuta una restauración y no se demuestra el mecanismo de sincronización de los archivos.
 - **Evidencia de ejecución:** 'docs/bitacora/lab6/evidencia/script/20261203T163943Z_07-persistencia-criticos.script.log'
+
+## Entrada 9 — Parte I. Guardia nocturna y resolución de incidencias
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):**  A parte de "Continua explicándome paso a paso la práctica, por favor." se van incorporando las consultas y salidas de terminal originales relacionadas con la interpretación de los tres incidentes.
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica para la asistencia exclusivamente conceptual. Los comandos complementarios se detallan en las siguientes entradas.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte I. Comprensión, diagnóstico y resolución de los incidentes INC-601, INC-602 e INC-603.
+
+- **Propósito (para qué lo necesitaba):** Comprender las diferencias entre un bloqueo de sesión, la indisponibilidad de un servicio y el bloqueo administrativo de una cuenta.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Facilita la interpretación de las vistas de diagnóstico de Oracle, la identificación del componente afectado y la comprensión de las diferencias entre un bloqueo de sesión, un servicio detenido y una cuenta bloqueada. Permite comprender la importancia de intervenir únicamente sobre el elemento afectado, evitando actuaciones innecesarias sobre toda la instancia.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** No aplica para la asistencia exclusivamente conceptual.
+
+
+## Entrada 9.1 — Parte I.2. Intervención y validación del incidente INC-601
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** Salida original del segundo diagnóstico
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+  '''bash
+  (
+    source scripts/ops/cabecera.sh "08-inc601-intervencion" || exit 2
+
+    docker exec -i "$CONT_NAME" sqlplus -s -L / as sysdba <<'SQL'
+  SET LINESIZE 150 PAGESIZE 50
+  WHENEVER SQLERROR EXIT SQL.SQLCODE
+
+  ALTER SESSION SET CONTAINER = FREEPDB1;
+
+  DECLARE
+    n NUMBER;
+  BEGIN
+    SELECT COUNT(*) INTO n
+    FROM v$session b
+    JOIN v$session w ON w.blocking_session = b.sid
+    WHERE b.sid = 57
+      AND b.serial# = 52303
+      AND b.username = 'APP_ACADEMIA'
+      AND w.sid = 176
+      AND w.serial# = 26072
+      AND w.username = 'ANA_GARCIA';
+
+    IF n = 1 THEN
+      EXECUTE IMMEDIATE
+        'ALTER SYSTEM KILL SESSION ''57,52303'' IMMEDIATE';
+    ELSE
+      RAISE_APPLICATION_ERROR(-20001,
+        'El bloqueo original ya no esta presente');
+    END IF;
+  END;
+  /
+  EXIT
+  SQL
+  ) 2>&1 | tee "$EVID_LAB6/script/$(ts)_08-inc601-intervencion.script.log"
+  '''
+
+  Código complementario de validación:
+
+  '''bash
+  (
+    source scripts/ops/cabecera.sh "08-inc601-validacion" || exit 2
+
+    source config/.env
+
+    printf 'CONNECT app_academia/"%s"@//localhost:%s/academia_app\nSET LINESIZE 120\nSELECT estudiante_id, estado FROM admin_academia.aca_estudiantes WHERE estudiante_id = 101;\nEXIT\n' \
+      "$APP_ACADEMIA_PWD" "$PORT_DB" | sql -S /nolog
+  ) 2>&1 | tee "$EVID_LAB6/script/$(ts)_08-inc601-validacion.script.log"
+  '''
+
+- **Dónde lo usé (parte, script o pregunta):** Parte I.2. Resolución del incidente INC-601.
+
+- **Propósito (para qué lo necesitaba):** Verificar que la sesión bloqueadora seguía siendo la misma antes de terminarla y comprobar posteriormente el estado del estudiante 101.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Comprueba mediante V$SESSION que los identificadores SID y SERIAL# corresponden a las sesiones implicadas en el bloqueo. Mediante una condición IF, termina la sesión bloqueadora únicamente si continúa existiendo la relación de bloqueo previamente identificada. En caso contrario, devuelve un error controlado para evitar una intervención incorrecta. Finalmente, consulta el estado del estudiante 101 para comprobar la recuperación.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):**
+  - 'docs/bitacora/lab6/evidencia/script/20261203T170859Z_08-inc601-intervencion.script.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T170917Z_08-inc601-validacion.script.log'
+
+
+## Entrada 9.2 — Parte I.3. Diagnóstico y recuperación del servicio academia_app
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** Diagnóstico y lista de turno
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+  Comprobación inicial del listener:
+
+  '''bash
+  (
+    source scripts/ops/cabecera.sh "08-inc602-listener-antes" || exit 2
+    docker exec "$CONT_NAME" lsnrctl status
+  ) 2>&1 | tee "$EVID_LAB6/script/$(ts)_08-inc602-listener-antes.script.log"
+  '''
+
+  Reproducción del error ORA-12514:
+
+  '''bash
+  (
+    source scripts/ops/cabecera.sh "08-inc602-app-antes" || exit 2
+
+    source config/.env
+
+    printf 'WHENEVER SQLERROR EXIT SQL.SQLCODE\nCONNECT app_academia/"%s"@//localhost:%s/academia_app\nSELECT 1 FROM dual;\nEXIT\n' \
+      "$APP_ACADEMIA_PWD" "$PORT_DB" | sql -S /nolog
+  ) 2>&1 | tee "$EVID_LAB6/script/$(ts)_08-inc602-app-antes.script.log"
+  '''
+
+  Intervención administrativa:
+
+  '''bash
+  (
+    source scripts/ops/cabecera.sh "08-inc602-intervencion" || exit 2
+
+    docker exec -i "$CONT_NAME" sqlplus -s -L / as sysdba <<'SQL'
+  WHENEVER SQLERROR EXIT SQL.SQLCODE
+  SET FEEDBACK ON
+
+  ALTER SESSION SET CONTAINER = FREEPDB1;
+
+  EXEC DBMS_SERVICE.START_SERVICE('academia_app');
+
+  ALTER SYSTEM REGISTER;
+
+  ALTER PLUGGABLE DATABASE SAVE STATE;
+
+  EXIT
+  SQL
+  ) 2>&1 | tee "$EVID_LAB6/script/$(ts)_08-inc602-intervencion.script.log"
+  '''
+
+  Comprobación posterior del listener:
+
+  '''bash
+  (
+    source scripts/ops/cabecera.sh "08-inc602-listener-despues" || exit 2
+    docker exec "$CONT_NAME" lsnrctl status
+  ) 2>&1 | tee "$EVID_LAB6/script/$(ts)_08-inc602-listener-despues.script.log"
+  '''
+
+  Validación funcional:
+
+  '''bash
+  (
+    source scripts/ops/cabecera.sh "08-inc602-validacion" || exit 2
+
+    source config/.env
+
+    printf 'WHENEVER SQLERROR EXIT SQL.SQLCODE\nCONNECT app_academia/"%s"@//localhost:%s/academia_app\nSELECT SYS_CONTEXT('\''USERENV'\'','\''SERVICE_NAME'\'') AS servicio FROM dual;\nSELECT COUNT(*) AS activos FROM admin_academia.aca_estudiantes WHERE estado = '\''ACTIVO'\'';\nEXIT\n' \
+      "$APP_ACADEMIA_PWD" "$PORT_DB" | sql -S /nolog
+  ) 2>&1 | tee "$EVID_LAB6/script/$(ts)_08-inc602-validacion.script.log"
+  '''
+
+- **Dónde lo usé (parte, script o pregunta):** Parte I.3. Resolución del incidente INC-602.
+
+- **Propósito (para qué lo necesitaba):** Comprobar la ausencia del servicio en el listener, reproducir el error comunicado por la aplicación, recuperar el servicio y verificar su funcionamiento.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Comprueba el estado del listener mediante lsnrctl status y reproduce el error ORA-12514 desde la aplicación. La sentencia DBMS_SERVICE.START_SERVICE arranca el servicio afectado, mientras que ALTER SYSTEM REGISTER solicita su registro inmediato en el listener. SAVE STATE conserva el estado de apertura de la PDB. Finalmente, se comprueba la disponibilidad del servicio mediante una conexión real de APP_ACADEMIA y una consulta que devuelve 17.600 estudiantes activos.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):**
+  - 'docs/bitacora/lab6/evidencia/script/20261203T171303Z_08-inc602-listener-antes.script.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T171308Z_08-inc602-app-antes.script.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T171322Z_08-inc602-intervencion.script.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T171337Z_08-inc602-listener-despues.script.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T171341Z_08-inc602-validacion.script.log'
+
+
+## Entrada 9.3 — Parte I.4. Desbloqueo y validación de la cuenta APP_ACADEMIA
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** Mensaje original con el diagnóstico y la lista de turno
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+  Reproducción del error ORA-28000:
+
+  '''bash
+  (
+    source scripts/ops/cabecera.sh "08-inc603-app-antes" || exit 2
+
+    source config/.env
+
+    printf 'WHENEVER SQLERROR EXIT SQL.SQLCODE\nCONNECT app_academia/"%s"@//localhost:%s/academia_app\nSELECT 1 FROM dual;\nEXIT\n' \
+      "$APP_ACADEMIA_PWD" "$PORT_DB" | sql -S /nolog
+  ) 2>&1 | tee "$EVID_LAB6/script/$(ts)_08-inc603-app-antes.script.log"
+  '''
+
+  Intervención administrativa:
+
+  '''bash
+  (
+    source scripts/ops/cabecera.sh "08-inc603-intervencion" || exit 2
+
+    docker exec -i "$CONT_NAME" sqlplus -s -L / as sysdba <<'SQL'
+  WHENEVER SQLERROR EXIT SQL.SQLCODE
+  SET FEEDBACK ON
+  SET LINESIZE 150
+
+  ALTER SESSION SET CONTAINER = FREEPDB1;
+
+  SELECT username, account_status, profile
+  FROM dba_users
+  WHERE username = 'APP_ACADEMIA';
+
+  ALTER USER app_academia ACCOUNT UNLOCK;
+
+  SELECT username, account_status, profile
+  FROM dba_users
+  WHERE username = 'APP_ACADEMIA';
+
+  EXIT
+  SQL
+  ) 2>&1 | tee "$EVID_LAB6/script/$(ts)_08-inc603-intervencion.script.log"
+  '''
+
+  Validación funcional:
+
+  '''bash
+  (
+    source scripts/ops/cabecera.sh "08-inc603-validacion" || exit 2
+
+    source config/.env
+
+    printf 'WHENEVER SQLERROR EXIT SQL.SQLCODE\nCONNECT app_academia/"%s"@//localhost:%s/academia_app\nSELECT USER AS usuario FROM dual;\nSELECT SYS_CONTEXT('\''USERENV'\'','\''SERVICE_NAME'\'') AS servicio FROM dual;\nSELECT COUNT(*) AS activos FROM admin_academia.aca_estudiantes WHERE estado = '\''ACTIVO'\'';\nEXIT\n' \
+      "$APP_ACADEMIA_PWD" "$PORT_DB" | sql -S /nolog
+  ) 2>&1 | tee "$EVID_LAB6/script/$(ts)_08-inc603-validacion.script.log"
+  '''
+
+- **Dónde lo usé (parte, script o pregunta):** Parte I.4. Resolución del incidente INC-603.
+
+- **Propósito (para qué lo necesitaba):** Comprender la diferencia entre un bloqueo administrativo y uno temporal, desbloquear la cuenta afectada y verificar que las credenciales existentes continuaban funcionando.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Consulta DBA_USERS para comprobar el estado inicial de la cuenta APP_ACADEMIA. Mediante ALTER USER ACCOUNT UNLOCK se desbloquea exclusivamente dicha cuenta, sin modificar su contraseña, perfil ni privilegios. Una segunda consulta comprueba el cambio de LOCKED a OPEN. Finalmente, se verifica la autenticación, el servicio utilizado y la recuperación de los 17.600 estudiantes activos.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):**
+  - 'docs/bitacora/lab6/evidencia/script/20261203T171530Z_08-inc603-app-antes.script.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T171537Z_08-inc603-intervencion.script.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T171549Z_08-inc603-validacion.script.log'
+
+
+## Entrada 9.4 — Parte I.5. Asistencia documental y revisión del Markdown
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** ¿Podrías indicarme como mejorar esto con markdown?
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica para la ejecución de código en Oracle.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte I.5. Documento 'docs/bitacora/lab6-guardia.md'.
+
+- **Propósito (para qué lo necesitaba):** Organizar los resultados obtenidos durante los tres incidentes, estudiar su interpretación técnica y revisar la presentación del documento Markdown.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Ayuda a organizar los resultados técnicos de los tres incidentes y proporciona explicaciones y material de referencia para comprender los postmortems. También facilita la revisión gramatical y la corrección del formato Markdown, especialmente la jerarquía de las listas, las sangrías, los bloques SQL y la presentación general del documento en GitHub.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** No aplica para la asistencia documental.
+
+
+## Entrada 9.5 — Parte I.5. Comprobaciones complementarias de evidencias y documentación
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** Resultados de la guardia y la posterior creación del documento lab6-guardia.md.'''
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+  '''bash
+  ls -lh "$EVID_LAB6/script/"*_08-*
+
+  head -n 2 "$EVID_LAB6/script/"*_08-*
+
+  find "$EVID_LAB6/script" -maxdepth 1 \
+    -type f -name '*_08-*.script.log' | wc -l
+
+  bash scripts/ops/ro.sh scripts/ops/turno.sql \
+    | tee "$EVID_LAB6/script/$(ts)_08-guardia-final.script.log"
+
+  ls -lh docs/bitacora/lab6-guardia.md
+
+  grep '^## INC-' docs/bitacora/lab6-guardia.md
+
+  grep -Ec '^- \*\*(Detección|Impacto|Diagnóstico|Causa raíz|Intervención|Validación|Acción preventiva):\*\*' \
+    docs/bitacora/lab6-guardia.md
+
+  git status -sb
+
+  grep '^## Entrada' docs/bitacora/lab6-ia.md
+  '''
+
+- **Dónde lo usé (parte, script o pregunta):** Parte I.5. Comprobaciones posteriores a la resolución de los tres incidentes.
+
+- **Propósito (para qué lo necesitaba):** Verificar la existencia de las evidencias, comprobar el estado operativo de Oracle después de la guardia y revisar la estructura de los documentos antes del commit.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Mediante ls se comprueba la existencia de los archivos y mediante head se verifican sus cabeceras. Los comandos find y wc permiten localizar y contabilizar las evidencias generadas. grep comprueba los títulos de los incidentes y contabiliza los campos obligatorios de los postmortems. El script turno.sql verifica el estado operativo de Oracle después de la guardia y tee conserva su salida como evidencia. Finalmente, git status permite comprobar los archivos pendientes de incorporar al repositorio.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):**
+  - 'docs/bitacora/lab6/evidencia/script/20261203T171731Z_08-guardia-final.script.log'
+  - Salidas de terminal correspondientes al inventario de evidencias, la comprobación de los tres títulos y los 21 campos obligatorios. Estas últimas comprobaciones se realizaron directamente en Bash, sin generar un archivo de evidencia independiente.
