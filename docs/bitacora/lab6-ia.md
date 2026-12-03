@@ -121,7 +121,7 @@ docker exec "$CONT_NAME" bash -c \
 - **Dónde lo usé (parte, script o pregunta):** Parte F.2. Asignación reanudable. Consulta complementaria para la pregunta de comprobación 13.
 - **Propósito (para qué lo necesitaba):** Determinar la duración efectiva de la suspensión de la sentencia, diferenciándola del tiempo total de ejecución y del timeout configurado, y conservar una evidencia adicional con las marcas temporales originales de Oracle.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** El comando 'docker exec' permite ejecutar una consulta sobre el alert log dentro del contenedor de Oracle. Mediante 'grep' se localizan los mensajes asociados a la sesión reanudable 'carga-historico'. La opción '-a' permite tratar el archivo como texto, '-i' ignora las diferencias entre mayúsculas y minúsculas, y las opciones '-B 3' y '-A 3' recuperan tres líneas anteriores y posteriores a cada coincidencia. El comando 'tail -25' limita la salida a las últimas 25 líneas del resultado. El segundo comando incorpora la cabecera de identificación mediante 'cabecera.sh' y guarda la salida utilizando 'tee'. Con las marcas temporales obtenidas se ha calculado una duración de suspensión de 14,013385 segundos, desde las 15:39:27.924519 hasta las 15:39:41.937904 UTC. También se ha comprobado el crecimiento automático del datafile desde 10 hasta 40 MiB, respetando el límite establecido mediante 'MAXSIZE'. La consulta no modifica la base de datos.
-- **Evidencia de ejecución:** 'docs/bitacora/lab6/evidencia/script/20261203T160200Z_05-detalle-resumable.script.log'
+- **Evidencia de ejecución:** 'docs/bitacora/lab6/evidencia/script/20261203T160159Z_05-detalle-resumable.script.log'
 
 ## Entrada 7 — Parte G. Gobierno del acceso, perfiles, roles y cuentas nominales
 
@@ -142,3 +142,97 @@ docker exec "$CONT_NAME" bash -c \
   - Tres intentos de autenticación incorrectos provocan el estado LOCKED(TIMED), seguido de la recuperación del estado OPEN mediante el desbloqueo administrativo.
   - El experimento de revocación demuestra que U6_B conserva CREATE SESSION, pero pierde SELECT sobre ACA_ASIGNATURAS por la revocación en cascada. Finalmente, ambos usuarios temporales se eliminan.
 - **Evidencia de ejecución:** No aplica para la asistencia exclusivamente conceptual.
+
+## Entrada 8 — Parte H. Objetos, memoria, archivos críticos y ADR
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** Continua explicándome paso a paso la práctica, por favor.
+ + Ejecuciones de '07-objetos.sql', '07-memoria.sql', '07-archivos-criticos.sql' y '07-adr-trazas.sh'.
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica para la asistencia conceptual. Se han utilizado los scripts originales proporcionados.
+- **Dónde lo usé (parte, script o pregunta):** Parte H. Apartados H.1, H.2, H.3 y H.4. Preguntas de comprobación 17, 18 y 19.
+- **Propósito (para qué lo necesitaba):** Comprender las dependencias entre objetos de Oracle, los mecanismos de invalidación y recompilación, la gestión de memoria, el inventario de archivos críticos y el diagnóstico de sesiones mediante ADR y TKPROF.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Redactar personalmente la explicación a partir de los siguientes resultados:
+  - La incorporación de TELEFONO no invalida ningún objeto. La ampliación de EMAIL_INSTITUCIONAL invalida V_CONTACTO_LAB6 y la ampliación de NOMBRES invalida V_ACTIVOS_LAB6 y la función dependiente.
+  - La recompilación automática recupera los objetos necesarios para ejecutar la función y UTL_RECOMP permite recuperar los restantes.
+  - ALTER TABLE MOVE deja el índice UNUSABLE y REBUILD ONLINE lo devuelve a VALID.
+  - Se eliminan 2,5 MiB de objetos de prueba de la papelera y se finaliza con cero objetos inválidos de negocio.
+  - Los advisors estiman que duplicar la SGA no mejoraría el DB time ni las lecturas físicas. Para la PGA se estiman cuatro sobreasignaciones a 128 y 256 MiB, frente a cero a 384 MiB.
+  - Se comprueba la existencia de tres control files, seis miembros de redo y una FRA ocupada en aproximadamente un 7,67 %.
+  - El ADR presenta 44 incidentes agrupados bajo un único problema ORA-00800, relacionado con el establecimiento de prioridad de procesos.
+  - Mediante DBMS_MONITOR y TKPROF se comprueba que la consulta de estudiantes activos necesita 247 lecturas lógicas, ninguna lectura física y devuelve una fila con el valor 17.600.
+- **Evidencia de ejecución:** No aplica para la asistencia exclusivamente conceptual.
+
+## Entrada 8.1 — Parte H.3. Verificación complementaria de la persistencia de archivos críticos
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** Mensajes originales con la salida del inventario de archivos críticos, el listado del directorio dbs y las sucesivas comprobaciones de persistencia.
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+'''bash
+docker inspect oralab-26ai --format '{{range .Mounts}}{{println .Type .Name .Source "->" .Destination}}{{end}}'
+
+docker exec oralab-26ai ls -lh \
+  /opt/oracle/oradata/dbconfig/FREE/
+
+grep -nE 'extras|spfile|password|pwfile|readlink' \
+  scripts/ops/backup-estado.sh
+
+docker exec oralab-26ai ls -lh \
+  /opt/oracle/oradata/dbconfig/FREE/dbs/
+
+docker exec oralab-26ai bash -c '
+for f in spfileFREE.ora orapwFREE; do
+  echo "== $f =="
+  for d in /opt/oracle/product/26ai/dbhomeFree/dbs /opt/oracle/oradata/dbconfig/FREE/dbs; do
+    if [ -f "$d/$f" ]; then
+      sha256sum "$d/$f"
+    else
+      echo "No existe: $d/$f"
+    fi
+  done
+done'
+
+sed -n '25,65p' scripts/ops/backup-estado.sh
+
+grep -iE 'spfile|pwfile|password|orapw' \
+  backups/20261203T124352Z_lab6-inicio/inventario.txt
+
+cat backups/20261203T124352Z_lab6-inicio/extras.lst
+'''
+
+Código complementario para conservar la evidencia:
+
+'''bash
+(
+  source scripts/ops/cabecera.sh "07-persistencia-criticos" || exit 2
+
+  echo "== Volumen persistente =="
+  docker inspect "$CONT_NAME" --format '{{range .Mounts}}{{println .Type .Name .Source "->" .Destination}}{{end}}'
+
+  echo "== Comparacion de archivos criticos =="
+  docker exec "$CONT_NAME" bash -c '
+  for f in spfileFREE.ora orapwFREE; do
+    echo "== $f =="
+    if cmp -s "/opt/oracle/product/26ai/dbhomeFree/dbs/$f" "/opt/oracle/oradata/dbconfig/FREE/dbs/$f"; then
+      echo "OK: contenido identico"
+    else
+      echo "ATENCION: archivos diferentes o no accesibles"
+    fi
+  done'
+
+  echo "== Cobertura del respaldo =="
+  sed -n '25,65p' scripts/ops/backup-estado.sh
+
+  echo "== Inventario del respaldo inicial =="
+  grep -iE 'spfile|pwfile|password|orapw' \
+    backups/20261203T124352Z_lab6-inicio/inventario.txt
+
+  echo "== Archivos externos inventariados =="
+  cat backups/20261203T124352Z_lab6-inicio/extras.lst
+) | tee "$EVID_LAB6/script/$(ts)_07-persistencia-criticos.script.log"
+'''
+
+- **Dónde lo usé (parte, script o pregunta):** Parte H.3. Inventario de archivos críticos y comprobación complementaria de su persistencia.
+- **Propósito (para qué lo necesitaba):** Investigar la diferencia entre nuestra instalación y la del profesor, dado que SPFILE y password file aparecían como archivos ordinarios en lugar de enlaces simbólicos. Comprobar la existencia de archivos equivalentes dentro del volumen persistente sin modificar la configuración de Oracle.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Desarrollar personalmente la explicación considerando que docker inspect identifica los montajes del contenedor; ls permite comprobar la existencia de los archivos; sha256sum permite comparar sus huellas digitales; cmp -s compara directamente su contenido sin mostrarlo; grep y sed permiten inspeccionar el inventario y la lógica del respaldo; cabecera.sh incorpora la identificación del alumno y de la base de datos, mientras que tee conserva la evidencia. La ejecución confirma que spfileFREE.ora y orapwFREE tienen contenido idéntico al de sus correspondientes archivos dentro de oralab-26ai-data. También permite comprobar que backup-estado.sh contempla los archivos inventariados que se encuentren fuera del volumen. No se modifica la base de datos, no se ejecuta una restauración y no se demuestra el mecanismo de sincronización de los archivos.
+- **Evidencia de ejecución:** 'docs/bitacora/lab6/evidencia/script/20261203T163943Z_07-persistencia-criticos.script.log'
