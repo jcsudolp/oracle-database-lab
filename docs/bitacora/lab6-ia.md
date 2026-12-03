@@ -122,3 +122,23 @@ docker exec "$CONT_NAME" bash -c \
 - **Propósito (para qué lo necesitaba):** Determinar la duración efectiva de la suspensión de la sentencia, diferenciándola del tiempo total de ejecución y del timeout configurado, y conservar una evidencia adicional con las marcas temporales originales de Oracle.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** El comando 'docker exec' permite ejecutar una consulta sobre el alert log dentro del contenedor de Oracle. Mediante 'grep' se localizan los mensajes asociados a la sesión reanudable 'carga-historico'. La opción '-a' permite tratar el archivo como texto, '-i' ignora las diferencias entre mayúsculas y minúsculas, y las opciones '-B 3' y '-A 3' recuperan tres líneas anteriores y posteriores a cada coincidencia. El comando 'tail -25' limita la salida a las últimas 25 líneas del resultado. El segundo comando incorpora la cabecera de identificación mediante 'cabecera.sh' y guarda la salida utilizando 'tee'. Con las marcas temporales obtenidas se ha calculado una duración de suspensión de 14,013385 segundos, desde las 15:39:27.924519 hasta las 15:39:41.937904 UTC. También se ha comprobado el crecimiento automático del datafile desde 10 hasta 40 MiB, respetando el límite establecido mediante 'MAXSIZE'. La consulta no modifica la base de datos.
 - **Evidencia de ejecución:** 'docs/bitacora/lab6/evidencia/script/20261203T160200Z_05-detalle-resumable.script.log'
+
+## Entrada 7 — Parte G. Gobierno del acceso, perfiles, roles y cuentas nominales
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** A parte de "Continua explicándome paso a paso la práctica, por favor.
+", se han incorporado (como anteriores veces con sus fases) las transcripciones originales correspondientes a las ejecuciones de '06-gobierno-acceso.sh', '06-probar-acceso.sh' y '06-cascada.sh', así como la consulta «Me he quedado raro al ver tanto error».
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica para la asistencia exclusivamente conceptual. Se han utilizado los scripts originales proporcionados.
+- **Dónde lo usé (parte, script o pregunta):** Parte G. Apartados G.1, G.2 y G.3. Perfiles de seguridad, roles funcionales, cuentas nominales, mínimo privilegio y revocación en cascada.
+- **Propósito (para qué lo necesitaba):** Comprender la administración de usuarios y privilegios en Oracle, interpretar los parámetros de los perfiles de seguridad, identificar los errores esperados durante las pruebas de acceso y distinguir el comportamiento de WITH ADMIN OPTION y WITH GRANT OPTION.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Desarrollar personalmente la explicación a partir de los siguientes resultados obtenidos:
+  - El perfil DEFAULT permite 10 intentos incorrectos de autenticación y establece una vigencia de contraseña de 180 días.
+  - PRF_PERSONAS reduce estos límites a 3 intentos y 90 días, respectivamente.
+  - La función de verificación rechaza una contraseña débil mediante ORA-28003 y ORA-20000.
+  - ANA_GARCIA hereda los permisos del rol de lectura mediante el rol de secretaría y puede consultar 20.000 estudiantes y 60.000 matrículas.
+  - Puede modificar la columna ESTADO, pero no NOMBRES ni eliminar estudiantes, obteniendo ORA-41900.
+  - APP_ACADEMIA continúa funcionando mediante su rol y consulta 17.600 estudiantes activos.
+  - La retirada del permiso temporal de inserción sobre el histórico se comprueba mediante ORA-00942.
+  - Tres intentos de autenticación incorrectos provocan el estado LOCKED(TIMED), seguido de la recuperación del estado OPEN mediante el desbloqueo administrativo.
+  - El experimento de revocación demuestra que U6_B conserva CREATE SESSION, pero pierde SELECT sobre ACA_ASIGNATURAS por la revocación en cascada. Finalmente, ambos usuarios temporales se eliminan.
+- **Evidencia de ejecución:** No aplica para la asistencia exclusivamente conceptual.
