@@ -86,3 +86,39 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
   - 'docs/bitacora/lab6/evidencia/script/20261203T151034Z_04-tres-miradas.script.log'
   - 'docs/bitacora/lab6/evidencia/spool/20261203T151055Z_04-diccionario.spool.log'
   - 'docs/bitacora/lab6/evidencia/script/20261203T151800Z_04-deltas.script.log'
+
+## Entrada 6 — Parte F. Almacenamiento, cuotas y gestión del espacio
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual): Continua explicándome paso a paso la práctica, por favor. [Reitero, debido a que también añado las respuestas que me da cada paso para ver si voy bien y qué significa lo que estoy haciendo, siendo consciente de cada apso realizado]
+.
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Se han utilizado los scripts originales proporcionados.
+- **Dónde lo usé (parte, script o pregunta):** Parte F. Apartados F.1, F.2 y F.3.
+- **Propósito (para qué lo necesitaba):** Comprender la administración del almacenamiento de Oracle, distinguir entre el espacio asignado, libre y máximo de un tablespace, interpretar los errores relacionados con las cuotas de usuario y comprender el funcionamiento de la asignación reanudable y la recuperación de espacio.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** La asistencia se ha centrado en comprender e interpretar los resultados de la creación del tablespace 'TBS_ACADEMIA_HIST', con un tamaño inicial de 10 MiB, un crecimiento de 5 MiB y un máximo de 40 MiB. Se han estudiado los errores ORA-01950, ORA-01536 y ORA-30041, así como la diferencia entre la capacidad del tablespace y la cuota del propietario del segmento. Posteriormente, se ha analizado la asignación reanudable, mediante la cual se ha conseguido completar una carga de 20000 filas tras ampliar la cuota de 'CARGA_HIST' de 2 a 30 MiB. Finalmente, se ha estudiado el comportamiento de la HWM, comprobando que la eliminación de 18000 filas no redujo los 2944 bloques asignados al segmento. Mediante 'SHRINK SPACE' se ha reducido su tamaño a 304 bloques, recuperando 2640 bloques, equivalentes a 20,625 MiB.
+- **Evidencia de ejecución:** No aplica para la asistencia exclusivamente conceptual.
+
+## Entrada 6.1 — Parte F. Diagnóstico complementario de la asignación reanudable
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** Salida de '05-resumable.sh' y mensaje posterior con las marcas temporales recuperadas del alert log.
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+'''bash
+docker exec "$CONT_NAME" bash -c \
+  'grep -a -i -B 3 -A 3 "resumable session.*carga-historico" /opt/oracle/diag/rdbms/free/FREE/trace/alert_FREE.log | tail -25'
+'''
+
+'''bash
+(
+  source scripts/ops/cabecera.sh "05-detalle-resumable" || exit 2
+
+  docker exec "$CONT_NAME" bash -c \
+    'grep -a -i -B 3 -A 3 "resumable session.*carga-historico" /opt/oracle/diag/rdbms/free/FREE/trace/alert_FREE.log | tail -25'
+) | tee "$EVID_LAB6/script/$(ts)_05-detalle-resumable.script.log"
+'''
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F.2. Asignación reanudable. Consulta complementaria para la pregunta de comprobación 13.
+- **Propósito (para qué lo necesitaba):** Determinar la duración efectiva de la suspensión de la sentencia, diferenciándola del tiempo total de ejecución y del timeout configurado, y conservar una evidencia adicional con las marcas temporales originales de Oracle.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** El comando 'docker exec' permite ejecutar una consulta sobre el alert log dentro del contenedor de Oracle. Mediante 'grep' se localizan los mensajes asociados a la sesión reanudable 'carga-historico'. La opción '-a' permite tratar el archivo como texto, '-i' ignora las diferencias entre mayúsculas y minúsculas, y las opciones '-B 3' y '-A 3' recuperan tres líneas anteriores y posteriores a cada coincidencia. El comando 'tail -25' limita la salida a las últimas 25 líneas del resultado. El segundo comando incorpora la cabecera de identificación mediante 'cabecera.sh' y guarda la salida utilizando 'tee'. Con las marcas temporales obtenidas se ha calculado una duración de suspensión de 14,013385 segundos, desde las 15:39:27.924519 hasta las 15:39:41.937904 UTC. También se ha comprobado el crecimiento automático del datafile desde 10 hasta 40 MiB, respetando el límite establecido mediante 'MAXSIZE'. La consulta no modifica la base de datos.
+- **Evidencia de ejecución:** 'docs/bitacora/lab6/evidencia/script/20261203T160200Z_05-detalle-resumable.script.log'
