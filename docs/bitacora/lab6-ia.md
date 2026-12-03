@@ -20,7 +20,7 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
 
 
 
-## Entrada 1
+## Entrada 1 — Parte A
 - **Herramienta:ChatGPT**
 - **Prompt (literal, copiado tal cual):** Por favor, quiero el seguimiento paso a paso de la práctica con las sucesivas explicaciones pedagógicas para poder aprender de lo que hago.
 ```text
@@ -35,7 +35,7 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** Explica los conceptos técnicos, facilita la interpretación del enunciado y permite comprender la finalidad de las operaciones antes de ejecutarlas.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** No aplica para la consulta conceptual.
 
-## Entrada 2
+## Entrada 2 — Parte B
 
 - **Herramienta:** ChatGPT.
 - **Prompt (literal, copiado tal cual):** Sigue explicándome el paso a paso de la práctica, por favor.
@@ -59,3 +59,16 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
   - 'docs/bitacora/lab6/evidencia/script/20261203T141157Z_02-estados-pdb.script.log'
   - 'docs/bitacora/lab6/evidencia/config/20261203T140922Z_02-init_desde_spfile.ora'
   - 'docs/bitacora/lab6/evidencia/config/20261203T140922Z_02-init_desde_memoria.ora'
+
+## Entrada 4 — Parte D
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):**Continua explicándome paso a paso la práctica, por favor.
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No se han generado scripts SQL ni Bash adicionales. Se han utilizado los scripts originales del docente, con asistencia para comprender su funcionamiento e interpretar los resultados.
+- **Dónde lo usé (parte, script o pregunta):** Parte D. Apartados D.1, D.2 y D.3. Servicios, cuentas de aplicación, sesiones, procesos, transacciones y privilegios administrativos.
+- **Propósito (para qué lo necesitaba):** Comprender la diferencia entre conexión, servicio, sesión, proceso y transacción, así como los mecanismos de intervención administrativa sobre una sesión de Oracle.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** La asistencia ha permitido analizar la creación y activación del servicio academia_app y la cuenta local APP_ACADEMIA. Se ha estudiado la relación entre V$SESSION, V$PROCESS y V$TRANSACTION, identificando en la ejecución el SID 53, el SERIAL# 50792 y el SPID 8545. También se ha analizado la diferencia entre CANCEL SQL y KILL SESSION: la primera operación conservó una transacción abierta, mientras que la segunda terminó la sesión y permitió recuperar el estado ACTIVO del estudiante 101. Finalmente, se han estudiado las diferencias de privilegios entre SYSOPER y SYSDBA.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** Las ejecuciones propias relacionadas con la asistencia están documentadas en:
+  - 'docs/bitacora/lab6/evidencia/script/20261203T143627Z_03-servicio.script.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T143643Z_03-cuenta-app.script.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T143943Z_03-sesiones.script.log'
