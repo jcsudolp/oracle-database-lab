@@ -44,3 +44,18 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
 - **Propósito (para qué lo necesitaba):** Identificar el origen de los errores registrados y determinar si afectaban al funcionamiento de la base de datos.
 - **Qué hace (con mis palabras; línea a línea si es SQL corto):** Explicar personalmente los siguientes elementos: SELECT recupera las fechas y los mensajes; SYS_EXTRACT_UTC convierte las fechas a UTC; TO_CHAR establece su formato; V$DIAG_ALERT_EXT permite consultar el alert log; WHERE limita los resultados a las últimas 24 horas y a los mensajes que contienen ORA-; ORDER BY DESC los ordena cronológicamente del más reciente al más antiguo. La consulta es de solo lectura y no modifica la base de datos].
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** 'docs/bitacora/lab6/evidencia/script/20261203T132628Z_01-detalle-alert-log.script.log'
+
+## Entrada 3 — Parte C
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** Continua explicándome paso a paso la práctica, por favor.
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No se han generado scripts SQL adicionales. Se han utilizado los scripts originales proporcionados por el docente, con asistencia para su ejecución e interpretación.
+- **Dónde lo usé (parte, script o pregunta):** Parte C. Apartados C.1, C.2 y C.3.
+- **Propósito (para qué lo necesitaba):** Comprender la gestión de los parámetros de inicialización de Oracle, interpretar los errores provocados durante la práctica y distinguir entre el arranque de la instancia y la disponibilidad efectiva de una PDB.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** La asistencia permite interpretar la diferencia entre los parámetros persistentes y los efectivos en memoria. En la ejecución, db_files pasó a tener un valor de 250 en el SPFILE, mientras que en memoria conservó el valor de 200. Mediante RESET se recuperó la configuración original. También se analizó el comportamiento de FREEPDB1 en los estados MOUNTED, READ ONLY y READ WRITE, así como la restricción de acceso mediante RESTRICTED. Finalmente, se comprobó la utilidad de SAVE STATE para recuperar automáticamente la apertura de la PDB después de reiniciar la instancia.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** Las ejecuciones propias relacionadas con la asistencia están documentadas en:
+  - 'docs/bitacora/lab6/evidencia/script/20261203T140130Z_02-parametros.script.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T141157Z_02-estados-pdb.script.log'
+  - 'docs/bitacora/lab6/evidencia/config/20261203T140922Z_02-init_desde_spfile.ora'
+  - 'docs/bitacora/lab6/evidencia/config/20261203T140922Z_02-init_desde_memoria.ora'
