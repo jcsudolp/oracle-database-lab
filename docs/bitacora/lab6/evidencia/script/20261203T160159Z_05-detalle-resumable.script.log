@@ -1,0 +1,12 @@
+== EVIDENCIA alumno=E021 hora=2026-12-03T16:02:00Z origen=05-detalle-resumable
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-03T14:12:19 scn=4647138
+FREEPDB1(3):Completed: CREATE TABLESPACE tbs_academia_hist
+      DATAFILE '/opt/oracle/oradata/FREE/FREEPDB1/academia_hist01.dbf' SIZE 10M AUTOEXTEND ON NEXT 5M MAXSIZE 40M
+2026-12-03T15:39:27.924519+00:00
+FREEPDB1(3):statement in resumable session 'carga-historico' was suspended due to
+FREEPDB1(3):    ORA-01536: space quota exceeded for tablespace 'TBS_ACADEMIA_HIST'
+2026-12-03T15:39:41.937904+00:00
+FREEPDB1(3):statement in resumable session 'carga-historico' was resumed
+FREEPDB1(3):Resize operation completed for file# 23, fname /opt/oracle/oradata/FREE/FREEPDB1/academia_hist01.dbf, old size 10240K, new size 40960K
+2026-12-03T15:55:56.610704+00:00
+Thread 1 advanced to log sequence 25 (LGWR switch),  current SCN: 4644362

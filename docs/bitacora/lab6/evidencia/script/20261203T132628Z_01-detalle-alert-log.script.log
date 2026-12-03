@@ -1,0 +1,14 @@
+== EVIDENCIA alumno=E021 hora=2026-12-03T13:26:28Z origen=01-detalle-alert-log
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-03T12:46:07 scn=4621109
+
+[1mMOMENTO[m                [1mMESSAGE_TEXT[m                                                                                                                                                
+______________________ ___________________________________________________________________________________________________________________________________________________________ 
+2026-12-03 12:46:07    Errors in file /opt/oracle/diag/rdbms/free/FREE/trace/FREE_lgwr_92.trc  (incident=30599) (PDBNAME=CDB$ROOT):                                                
+                       ORA-00800: soft external error, arguments: [Set Priority Failed], [LGWR], [Check traces and OS configuration], [Check Oracle document and MOS notes], []    
+2026-12-03 12:46:07    Errors in file /opt/oracle/diag/rdbms/free/FREE/trace/FREE_vktm_53.trc  (incident=30479) (PDBNAME=CDB$ROOT):                                                
+                       ORA-00800: soft external error, arguments: [Set Priority Failed], [VKTM], [Check traces and OS configuration], [Check Oracle document and MOS notes], []    
+2026-12-03 11:26:11    Errors in file /opt/oracle/diag/rdbms/free/FREE/trace/FREE_lgwr_83.trc  (incident=28997) (PDBNAME=CDB$ROOT):                                                
+                       ORA-00800: soft external error, arguments: [Set Priority Failed], [LGWR], [Check traces and OS configuration], [Check Oracle document and MOS notes], []    
+2026-12-03 11:26:11    Errors in file /opt/oracle/diag/rdbms/free/FREE/trace/FREE_vktm_47.trc  (incident=28877) (PDBNAME=CDB$ROOT):                                                
+                       ORA-00800: soft external error, arguments: [Set Priority Failed], [VKTM], [Check traces and OS configuration], [Check Oracle document and MOS notes], []    
+
