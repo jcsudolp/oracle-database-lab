@@ -72,3 +72,17 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
   - 'docs/bitacora/lab6/evidencia/script/20261203T143627Z_03-servicio.script.log'
   - 'docs/bitacora/lab6/evidencia/script/20261203T143643Z_03-cuenta-app.script.log'
   - 'docs/bitacora/lab6/evidencia/script/20261203T143943Z_03-sesiones.script.log'
+
+## Entrada 5 — Parte E
+
+- **Herramienta:** ChatGPT.
+- **Prompt (literal, copiado tal cual):** Continua explicándome paso a paso la práctica, por favor.
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No se han generado scripts SQL ni Bash adicionales. Se han empleado los scripts originales proporcionados, con asistencia para comprender su funcionamiento, interpretar los resultados y desarrollar los cálculos de rendimiento.
+- **Dónde lo usé (parte, script o pregunta):** Parte E. Apartados E.1, E.2 y E.3. Perspectivas del diccionario, vistas dinámicas y medición de deltas.
+- **Propósito (para qué lo necesitaba):** Comprender cómo influyen los privilegios y el contenedor en la visibilidad de los objetos de Oracle, aprender a localizar información en el diccionario y distinguir entre los contadores acumulados y el coste de una carga concreta.
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** La asistencia ha permitido interpretar las diferencias entre las vistas USER_, ALL_, DBA_, CDB_ y V$. Se han comparado las tres perspectivas del diccionario, obteniendo 37 usuarios en la raíz y 47 en FREEPDB1, así como 17 y 10 datafiles visibles, respectivamente. También se ha analizado la diferencia entre las tablas fijas X$ y las vistas dinámicas V$ y GV$, además de la función de los sinónimos públicos. Finalmente, se ha estudiado el cálculo de deltas mediante dos mediciones separadas por una carga de diez recorridos de PEDIDO. El resultado ha sido de 53936 lecturas lógicas, con un promedio redondeado de 5394 por recorrido, un DB time de 0,29 segundos y un DB CPU de 0,28 segundos. La proximidad entre ambos tiempos indica que predominó el procesamiento frente a las esperas.
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** Las ejecuciones propias relacionadas con la asistencia están documentadas en:
+  - 'docs/bitacora/lab6/evidencia/script/20261203T151034Z_04-tres-miradas.script.log'
+  - 'docs/bitacora/lab6/evidencia/spool/20261203T151055Z_04-diccionario.spool.log'
+  - 'docs/bitacora/lab6/evidencia/script/20261203T151800Z_04-deltas.script.log'
