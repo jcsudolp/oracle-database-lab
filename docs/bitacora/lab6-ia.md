@@ -21,7 +21,7 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
 
 
 ## Entrada 1 — Parte A
-- **Herramienta:ChatGPT**
+- **Herramienta:** ChatGPT
 - **Prompt (literal, copiado tal cual):** Por favor, quiero el seguimiento paso a paso de la práctica con las sucesivas explicaciones pedagógicas para poder aprender de lo que hago.
 ```text
 
@@ -90,7 +90,7 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
 ## Entrada 6 — Parte F. Almacenamiento, cuotas y gestión del espacio
 
 - **Herramienta:** ChatGPT.
-- **Prompt (literal, copiado tal cual): Continua explicándome paso a paso la práctica, por favor. [Reitero, debido a que también añado las respuestas que me da cada paso para ver si voy bien y qué significa lo que estoy haciendo, siendo consciente de cada apso realizado]
+- **Prompt (literal, copiado tal cual):** Continua explicándome paso a paso la práctica, por favor. [Reitero, debido a que también añado las respuestas que me da cada paso para ver si voy bien y qué significa lo que estoy haciendo, siendo consciente de cada apso realizado]
 .
 - **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Se han utilizado los scripts originales proporcionados.
 - **Dónde lo usé (parte, script o pregunta):** Parte F. Apartados F.1, F.2 y F.3.
@@ -537,3 +537,183 @@ Código complementario para conservar la evidencia:
 - **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):**
   - 'docs/bitacora/lab6/evidencia/script/20261203T171731Z_08-guardia-final.script.log'
   - Salidas de terminal correspondientes al inventario de evidencias, la comprobación de los tres títulos y los 21 campos obligatorios. Estas últimas comprobaciones se realizaron directamente en Bash, sin generar un archivo de evidencia independiente.
+
+## Entrada 10 — Parte J.1. Interpretación de la verificación final
+
+- **Herramienta:** ChatGPT.
+
+- **Prompt (literal, copiado tal cual):** Salida completa de la ejecución de '09-verificacion-final.sh'.
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica para la interpretación exclusivamente conceptual de los resultados del script original proporcionado.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte J.1. Verificación final del Laboratorio 6 mediante 'scripts/lab6/09-verificacion-final.sh'.
+
+- **Propósito (para qué lo necesitaba):** Interpretar los resultados de la verificación final, comprobar que la base de datos se encontraba en el estado esperado y diferenciar los posibles errores técnicos de los documentales.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Facilita la interpretación de las comprobaciones realizadas por el script de verificación final. Todas las comprobaciones técnicas de Oracle resultaron satisfactorias, incluyendo el estado de la PDB, los servicios, las cuentas, los roles, las cuotas, los objetos y la resolución de los incidentes. Se localizaron dos fallos correspondientes al criterio D3 de la declaración de IA, relacionados con el reconocimiento de los campos Herramienta y Prompt de las entradas 1 y 6.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** No aplica para la asistencia exclusivamente conceptual. La salida original que se interpretó se encuentra en:
+
+  - [Primera verificación final](lab6/evidencia/script/20261203T190154Z_09-verificacion-final.script.log)
+
+
+## Entrada 10.1 — Parte J.1. Corrección de los errores de formato de la declaración de IA
+
+- **Herramienta:** ChatGPT.
+
+- **Prompt (literal, copiado tal cual):** Salidas de terminal correspondientes a las entradas 1 y 6 de 'lab6-ia.md' y a la ejecución de 'autoria.py', en la que se identificaron los dos fallos D3.
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+  Localización de las entradas afectadas:
+
+  '''bash
+  grep -A 12 '^## Entrada 1 —' docs/bitacora/lab6-ia.md
+
+  grep -A 15 '^## Entrada 6 —' docs/bitacora/lab6-ia.md
+  '''
+
+  Corrección del formato Markdown:
+
+  '''bash
+  sed -i 's/^\- \*\*Herramienta:ChatGPT\*\*$/- **Herramienta:** ChatGPT/' \
+    docs/bitacora/lab6-ia.md
+
+  sed -i 's/^\- \*\*Prompt (literal, copiado tal cual): /- **Prompt (literal, copiado tal cual):** /' \
+    docs/bitacora/lab6-ia.md
+  '''
+
+  Comprobación de las modificaciones:
+
+  '''bash
+  git --no-pager diff -- docs/bitacora/lab6-ia.md
+  '''
+
+  Nueva ejecución del verificador de autoría:
+
+  '''bash
+  python3 scripts/ops/autoria.py --repo . \
+    --alumno E021 --desde lab5-final
+  '''
+
+- **Dónde lo usé (parte, script o pregunta):** Parte J.1. Corrección de los campos de las entradas 1 y 6 del documento 'docs/bitacora/lab6-ia.md'.
+
+- **Propósito (para qué lo necesitaba):** Corregir los errores de sintaxis Markdown que impedían al verificador reconocer correctamente dos campos de la declaración de IA, sin modificar el contenido de los mensajes declarados.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Mediante grep se localizaron las entradas afectadas. Los comandos sed corrigieron los delimitadores de negrita de los campos Herramienta y Prompt. Posteriormente, git diff permitió comprobar que únicamente se habían modificado las dos líneas afectadas. Finalmente, se ejecutó nuevamente el script autoria.py, obteniendo todas las comprobaciones automáticas con resultado OK y eliminando los dos fallos D3 anteriormente detectados.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** Salidas de terminal correspondientes a la corrección mediante sed, las diferencias mostradas por Git y la nueva ejecución de autoria.py. No se generó un archivo de evidencia independiente para estas operaciones.
+
+
+## Entrada 10.2 — Parte J.2. Preparación del material de estudio y revisión de las preguntas
+
+- **Herramienta:** ChatGPT.
+
+- **Prompt (literal, copiado tal cual):** ¿Puedes reunir todas las preguntas con el markdown limpio para poderlas responder?
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica como código de ejecución de Oracle. La IA generó el documento Markdown 'lab6-preguntas.md', con los enunciados, las soluciones razonadas, las explicaciones técnicas y las referencias a las evidencias del laboratorio.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte J.2. Preguntas de comprobación, preguntas tipo examen intercaladas y simulacro de certificación 1Z0-182. El material generado se utilizó durante la preparación de 'docs/bitacora/lab6-respuestas.md'.
+
+- **Propósito (para qué lo necesitaba):** Reunir en un único documento las preguntas del laboratorio y el material explicativo, relacionándolos con los resultados obtenidos durante las partes A-I para facilitar el estudio y la preparación del control de autoría.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** La asistencia permitió recopilar las 20 preguntas de comprobación, las 9 preguntas tipo examen intercaladas y las 22 preguntas del simulacro de certificación, sumando un total de 51 preguntas. El documento generado sirvió de base para la preparación del archivo de respuestas.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** No aplica como ejecución SQL. El resultado documental de la asistencia fue 'lab6-preguntas.md'. Las referencias técnicas remiten a los archivos de evidencia originales obtenidos durante la práctica.
+
+
+## Entrada 10.3 — Parte J.2. Incorporación y comprobación del documento de respuestas
+
+- **Herramienta:** ChatGPT.
+
+- **Prompt (literal, copiado tal cual):** ¿Podrías recordarme como introduzco el archivo?
+
+  Se incluyen también los mensajes posteriores con las salidas de terminal correspondientes a la incorporación del documento, el recuento de las preguntas y la comprobación de las evidencias. Se deben conservar dichos mensajes originales.
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+  Incorporación del documento desde Windows al repositorio de Ubuntu:
+
+  '''bash
+  cp -i "/mnt/c/Users/JUAN CARLOS/Desktop/lab6-preguntas.md" \
+    docs/bitacora/lab6-respuestas.md
+  '''
+
+  Comprobación inicial del documento:
+
+  '''bash
+  ls -lh docs/bitacora/lab6-respuestas.md
+
+  wc -l docs/bitacora/lab6-respuestas.md
+
+  head -n 15 docs/bitacora/lab6-respuestas.md
+
+  git status -sb
+  '''
+
+  Recuento de las preguntas:
+
+  '''bash
+  grep -Ec '^#### [0-9]+\.' docs/bitacora/lab6-respuestas.md
+
+  grep -Ec '^#{3,4} [B-H][0-9]+\.' docs/bitacora/lab6-respuestas.md
+
+  grep -Ec '^#{3,4} S[0-9]+\.' docs/bitacora/lab6-respuestas.md
+  '''
+
+  Localización de las preguntas intercaladas:
+
+  '''bash
+  grep -nE '^#{1,6}.*(B1|C1|C2|D1|E1|F1|G1|G2|H1)' \
+    docs/bitacora/lab6-respuestas.md
+  '''
+
+  Comprobación de los enlaces relativos a las evidencias:
+
+  '''bash
+  python3 - <<'PY'
+  from pathlib import Path
+  import re
+
+  doc = Path("docs/bitacora/lab6-respuestas.md")
+  texto = doc.read_text(encoding="utf-8")
+  enlaces = re.findall(r'\]\((lab6/evidencia/[^)]+)\)', texto)
+  faltantes = []
+
+  for enlace in sorted(set(enlaces)):
+      if not (doc.parent / enlace).is_file():
+          faltantes.append(enlace)
+
+  print("Referencias encontradas:", len(enlaces))
+  print("Archivos distintos:", len(set(enlaces)))
+  print("Archivos inexistentes:", len(faltantes))
+
+  for enlace in faltantes:
+      print("[FALLO]", enlace)
+
+  if enlaces and not faltantes:
+      print("RESULTADO: todos los enlaces comprobados son correctos.")
+  PY
+  '''
+
+- **Dónde lo usé (parte, script o pregunta):** Parte J.2. Incorporación y comprobación estructural de 'docs/bitacora/lab6-respuestas.md'.
+
+- **Propósito (para qué lo necesitaba):** Comprobar la ubicación correcta del documento, verificar que estaban presentes todas las preguntas y comprobar la existencia de los archivos de evidencia enlazados.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** El comando cp permite incorporar el archivo al repositorio. Mediante ls, wc y head se comprueba su existencia, tamaño, número de líneas y contenido inicial. Los comandos grep permiten localizar y contabilizar los encabezados de las preguntas mediante expresiones regulares. La primera búsqueda de las preguntas intercaladas devolvió cero debido a que sus encabezados utilizaban un punto medio en lugar de un punto convencional, por lo que se realizó una búsqueda más flexible. El código Python extrae las referencias a las evidencias, elimina las duplicidades para comprobar los archivos y verifica su existencia mediante las rutas relativas.
+
+  Los resultados obtenidos fueron:
+
+  | Comprobación | Resultado |
+  | :--- | ---: |
+  | Tamaño del documento | 38 KB |
+  | Número de líneas | 643 |
+  | Preguntas de comprobación | 20 |
+  | Preguntas intercaladas | 9 |
+  | Preguntas del simulacro | 22 |
+  | Total de preguntas | 51 |
+  | Referencias a evidencias | 78 |
+  | Archivos de evidencia distintos | 35 |
+  | Archivos inexistentes | 0 |
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab6/evidencia con mi cabecera):** Salidas de terminal correspondientes a las comprobaciones del documento, las 51 preguntas y los 78 enlaces. Estas comprobaciones se realizaron directamente desde Bash, sin generar un archivo de evidencia independiente ni modificar la base de datos.
