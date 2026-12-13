@@ -1,0 +1,90 @@
+Alumno: E021
+Caso: C17 - Diagnostico complementario
+Fecha UTC: 2026-12-13T15:00:40Z
+Contenedor: 9facb78e8b70218d7d502bb555e6339dbb6b5e6482adeedd726146927724081a
+Intervalo AWR original: 46 - 47
+
+Session altered.
+
+USER is "SYS"
+
+CON_NAME
+------------------------------
+FREEPDB1
+== Identificacion de la base ==
+
+      DBID NAME
+---------- ---------
+1509902213 FREE
+
+1 row selected.
+
+
+INSTANCE_NAME	 STARTUP_T
+---------------- ---------
+FREE		 13-DEC-26
+
+1 row selected.
+
+== 1. Recuperacion de ASH del intervalo original ==
+
+ACCION		SQL_ID	      EVENTO				    MUESTRAS
+--------------- ------------- ----------------------------------- ----------
+C17_V1		0dbx7196jdajy ON CPU					 257
+C17_V1		4hyvggxmf6usw resmgr:cpu quantum			  22
+C17_V1		0dbx7196jdajy resmgr:cpu quantum			  14
+C17_V1		b881wb311grva resmgr:cpu quantum			   1
+
+4 rows selected.
+
+== 2. Localizacion del plan historico ==
+
+      DBID SQL_ID	 PLAN_HASH_VALUE OPERACIONES
+---------- ------------- --------------- -----------
+3457782515 0dbx7196jdajy      2571571058	   3
+
+1 row selected.
+
+== 3. Recuperacion del plan desde AWR_PDB ==
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID 0dbx7196jdajy
+--------------------
+SELECT /*+ t6_cp_v1 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------------------------
+| Id  | Operation	   | Name   | Rows  | Bytes | Cost (%CPU)| Time     |
+-----------------------------------------------------------------------------
+|   0 | SELECT STATEMENT   |	    |	    |	    |  1449 (100)|	    |
+|   1 |  SORT AGGREGATE    |	    |	  1 |	 11 |		 |	    |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |	 91 |  1001 |  1449   (1)| 00:00:01 |
+-----------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter(TO_NUMBER("CODIGO_POSTAL")=:B1)
+
+Hint Report (identified by operation id / Query Block Name / Object Alias):
+Total hints for statement: 1 (E - Syntax error (1))
+---------------------------------------------------------------------------
+
+   1 -	SEL$1
+	 E -  t6_cp_v1
+
+SQL Analysis Report (identified by operation id/Query Block Name/Object Alias):
+-------------------------------------------------------------------------------
+
+   2 -	SEL$1 / "PEDIDO"@"SEL$1"
+	   -  The following columns have predicates which preclude their
+	      use as keys in index range scan. Consider rewriting the
+	      predicates.
+		"CODIGO_POSTAL"
+
+
+36 rows selected.
+

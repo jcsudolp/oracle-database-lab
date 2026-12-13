@@ -2471,7 +2471,7 @@ SYS@FREE> EXIT
    evidencia: docs/bitacora/lab7/evidencia/casos/20261213T130350Z_C13_solucionar.txt
 ```
 
-- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación. Las instrucciones SQL ejecutadas pertenecen al script oficial del profesor.
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación. Las instrucciones SQL ejecutadas pertenecen al script oficial.
 
 - **Dónde lo usé (parte, script o pregunta):** Parte E del Laboratorio 7. Caso C13.
 
@@ -2704,7 +2704,7 @@ STALE_PERCENT
 10
 ```
 
-- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación. El comando t6 estad PEDIDO pertenece al kit del profesor.
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación. El comando t6 estad PEDIDO pertenece al kit.
 
 - **Dónde lo usé (parte, script o pregunta):** Parte E del Laboratorio 7. Caso C13.
 
@@ -2932,7 +2932,7 @@ ESTADO                      4            25 NONE
 CANAL                       3       33.3333 NONE
 ```
 
-- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación. El comando t6 indices PEDIDO pertenece al kit del profesor.
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación. El comando t6 indices PEDIDO pertenece al kit.
 
 - **Dónde lo usé (parte, script o pregunta):** Parte E del Laboratorio 7. Caso C14.
 
@@ -3162,3 +3162,1465 @@ Evidencias relacionadas:
 docs/bitacora/lab7/evidencia/casos/20261213T133932Z_C14_solucionar.txt
 docs/bitacora/lab7/evidencia/casos/20261213T134244Z_C14_validar.txt
 docs/bitacora/lab7/evidencia/casos/20261213T134942Z_C14_observar.txt
+
+## Entrada 41 — C17: Provocar
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ docker ps
+CONTAINER ID   IMAGE                                                COMMAND                  CREATED       STATUS                 PORTS                                         NAMES
+9facb78e8b70   container-registry.oracle.com/database/free:latest   "/bin/bash -c $SCRIP…"   3 weeks ago   Up 3 hours (healthy)   0.0.0.0:1521->1521/tcp, [::]:1521->1521/tcp   oralab-26ai
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ t6 fra
+FILE_TYPE               PCT_USADO   ARCHIVOS
+---------------------- ---------- ----------
+ARCHIVED LOG                25.45         11
+BACKUP PIECE                 1.81          4
+ LIMITE_MB   USADO_MB        PCT
+---------- ---------- ----------
+      4096       1117       27.3
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C17 provocar
+== Caso C17 ★ · INC-604 de principio a fin: AWR, ASH, ADDM y un solo cambio
+>> 6.5/C17_inc604-awr/provocar.sh  ->  salidas/C17_provocar.txt
+
+==================== Línea base del incidente: instantánea AWR, la web en producción (V1) y otra instantánea ====================
+
+-- Instantánea AWR inicial
+V1_INI=46
+   carga C17_V1: 3 sesiones de la aplicación durante 120 s ...
+   carga C17_V1 terminada
+
+-- Instantánea AWR final
+V1_FIN=47
+
+-- Hecho. Atención al cliente ha abierto el INC-604. Siguiente fase: caso C17 entender
+
+-- Línea base ANTES de tocar nada (runbook RB-1): t6 base registrar ANTES SQL_ID C17
+== Líneas base registradas (T6.LINEA_BASE) ==
+HORA     CASO ETIQUETA             SQL_ID         PLAN_HASH       EJEC     MS_EJEC  GETS_EJEC FILAS_EJEC MEJORA
+-------- ---- -------------------- ------------- ---------- ---------- ----------- ---------- ---------- ----------
+14:30:08 C17  ANTES                0dbx7196jdajy 2571571058       6762       37.01       4969          1 x1.0
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T143008Z_C17_provocar.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+No aplica. Consulta pedagógica de interpretación.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7. Caso C17.
+
+- **Propósito (para qué lo necesitaba):** Comprender la creación de una ventana de diagnóstico mediante instantáneas AWR, interpretar la línea base anterior a la intervención, comprobar la disponibilidad de espacio en la FRA y relacionar el SQL_ID y el plan de ejecución con los resultados del caso C07.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Comprobar que el contenedor se encuentra operativo y que la FRA presenta una ocupación del 27,3 %. He ejecutado una carga de tres sesiones durante 120 segundos, delimitada por las instantáneas AWR 46 y 47. La línea base registra un tiempo medio de 37,01 ms y 4.969 lecturas lógicas por ejecución. He identificado que el SQL_ID y el plan coinciden con los del caso C07, aunque será necesario confirmar el diagnóstico mediante las herramientas de análisis del intervalo.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias relacionadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T143008Z_C17_provocar.txt
+docs/bitacora/lab7/evidencia/casos/20261212T172618Z_C07_diagnosticar.txt
+
+## Entrada 42 — C17: Entender
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C17 entender
+== Caso C17 ★ · INC-604 de principio a fin: AWR, ASH, ADDM y un solo cambio
+>> 6.5/C17_inc604-awr/entender.sql  ->  salidas/C17_entender.txt
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO OFF
+
+ETQ        LLAMADAS LLAMADAS_SEG_SESION     P50_MS     P95_MS SLO
+-------- ---------- ------------------- ---------- ---------- ----------------
+C17_V1         7027                19.5       36.4       38.2 INCUMPLE (< 20)
+
+1 row selected.
+
+ETQ         SNAP_ID HORA
+-------- ---------- --------
+V1_INI           46 14:28:07
+V1_FIN           47 14:30:08
+
+2 rows selected.
+
+-- Lectura: el ticket dice «va lenta»; la telemetría lo convierte en un número que se puede comparar después:
+-- la p95 incumple el SLO. Y tenemos un intervalo AWR que cubre exactamente la carga (las dos instantáneas).
+-- Lo mismo con la caja de herramientas:   t6 awr lista
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T145110Z_C17_entender.txt
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ find docs/bitacora/lab7/evidencia/herramientas -type f -iname '*fra*'
+docs/bitacora/lab7/evidencia/herramientas/20261213T142800Z_t6-fra.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7. Caso C17.
+
+- **Propósito (para qué lo necesitaba):** Interpretar los indicadores de rendimiento de la aplicación, cuantificar el incumplimiento del SLO, comprender los percentiles de latencia y confirmar el intervalo AWR anterior a la intervención.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Comprobar que la aplicación ha realizado 7.027 llamadas durante la carga de tres sesiones, con una latencia p50 de 36,4 ms y una p95 de 38,2 ms. El objetivo establece una p95 inferior a 20 ms, por lo que existe una desviación del 91 % respecto al umbral. También, confirmar que las instantáneas AWR 46 y 47 delimitan un intervalo de 121 segundos. De esta manera, he convertido un síntoma subjetivo de lentitud en un problema de rendimiento cuantificable.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias relacionadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T143008Z_C17_provocar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T145110Z_C17_entender.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T142800Z_t6-fra.txt
+```
+
+## Entrada 43 — C17: Diagnóstico integral y recuperación complementaria de ASH y AWR
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```
+==================== PROMPT 1 ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C17 diagnosticar
+== Caso C17 ★ · INC-604 de principio a fin: AWR, ASH, ADDM y un solo cambio
+>> 6.5/C17_inc604-awr/diagnosticar.sh  ->  salidas/C17_diagnosticar.txt
+
+==================== 1 · ASH: muestras de la web en los últimos 10 minutos, por acción, SQL y evento ====================
+[DBA]
+[DBA] SYS> ALTER SESSION SET CONTAINER = FREEPDB1;
+[DBA]
+[DBA] Session altered.
+[DBA]
+[DBA] SYS> SET ECHO OFF
+[DBA]
+[DBA] no rows selected
+[DBA]
+
+==================== 2 · AWR: las sentencias con más tiempo en el intervalo 46 → 47 (deltas) ====================
+[DBA]
+[DBA] SYS> ALTER SESSION SET CONTAINER = FREEPDB1;
+[DBA]
+[DBA] Session altered.
+[DBA]
+[DBA] SYS> SET ECHO OFF
+[DBA]
+[DBA] SQL_ID         PLAN_HASH       EJEC        SEG  GETS_EJEC TEXTO
+[DBA] ------------- ---------- ---------- ---------- ---------- ------------------------------------------
+[DBA] 4hyvggxmf6usw          0          3      285.2   11956842 DECLARE fin TIMESTAMP := SYSTIMESTAMP + NU
+[DBA] 0dbx7196jdajy 2571571058       6762      250.3       4969 SELECT /*+ t6_cp_v1 */ COUNT(*), SUM(IMPOR
+[DBA] b881wb311grva          0       6251        1.8          1 INSERT INTO T6.APP_LOG (ETQ, MS) VALUES (:
+[DBA] bxu1s25bf60rv          0          1         .2      14035 begin prvt_hdm.execute_manual_actions( :db
+[DBA]
+[DBA] 4 rows selected.
+[DBA]
+
+==================== 3 · ADDM del intervalo 46 → 47 (solo los hallazgos y las recomendaciones) ====================
+[DBA] Total database time was 300 seconds.
+[DBA] The average number of active sessions was 2.46.
+[DBA] Summary of Findings
+[DBA] 1  Top SQL Statements               2.33 | 94.44         1
+[DBA] 2  Resource Manager CPU Throttling  .33 | 13.58          2
+[DBA] Finding 1: Top SQL Statements
+[DBA] Impact is 2.35 active sessions, 94.44% of total activity.
+[DBA]    Recommendation 1: SQL Tuning
+[DBA]       Run SQL Tuning Advisor on the SELECT statement with SQL_ID
+[DBA]       SQL statement with SQL_ID "0dbx7196jdajy" was executed 6762 times and
+[DBA] Finding 2: Resource Manager CPU Throttling
+[DBA] Impact is .34 active sessions, 13.58% of total activity.
+[DBA]    Recommendation 1: Database Configuration
+[DBA]    Recommendation 2: Database Configuration
+[DBA]       Impact is .33 active sessions, 13.58% of total activity.
+
+==================== 4 · El plan REAL del SQL que señalan ASH, AWR y ADDM: mira los predicados ====================
+[DBA]
+[DBA] SYS> ALTER SESSION SET CONTAINER = FREEPDB1;
+[DBA]
+[DBA] Session altered.
+[DBA]
+[DBA] SYS> SET SERVEROUTPUT OFF LINESIZE 160
+[DBA] SYS> SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(
+[DBA]   2    (SELECT sql_id FROM v$sql WHERE sql_text LIKE 'SELECT /*+ t6_cp_v1 */%' AND ROWNUM = 1), NULL, 'TYPICAL -BYTES -NOTE -HINT_REPORT'));
+[DBA]
+[DBA] PLAN_TABLE_OUTPUT
+[DBA] ------------------------------------------------------------------------------------------------------------------------------------------------------
+[DBA] SQL_ID  5qgz1p0cut7mx, child number 0
+[DBA]
+[DBA] BEGIN DBMS_OUTPUT.DISABLE; END;
+[DBA]
+[DBA] NOTE: cannot fetch plan for SQL_ID: 5qgz1p0cut7mx, CHILD_NUMBER: 0
+[DBA]       Please verify value of SQL_ID and CHILD_NUMBER;
+[DBA]       It could also be that the plan is no longer in cursor cache (check v$sql_plan)
+[DBA]
+[DBA] 8 rows selected.
+[DBA]
+[DBA] SYS> EXIT
+
+-- Lectura: TABLE ACCESS FULL con filter(TO_NUMBER("CODIGO_POSTAL")=:B1). La V1 pasa un NUMBER contra una columna
+
+-- VARCHAR2: Oracle convierte la COLUMNA en cada fila y el índice IX_T6_PED_CP no se puede usar (como en C07).
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T145504Z_C17_diagnosticar.txt
+
+
+==================== PROMPT 2 ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ cat scripts/t6/6.5/C17_inc604-awr/diagnosticar.sh
+#!/usr/bin/env bash
+# C17 · diagnosticar · de lo general a lo concreto: ASH (¿quién y en qué?), AWR (¿qué SQL del intervalo?),
+#                      ADDM (¿qué dice el diagnóstico automático?) y, al final, el plan real del cursor.
+# Equivale a:  t6 ash 10 tienda_web  ·  t6 awr top INI FIN  ·  t6 awr addm INI FIN  ·  t6 plan SQL_ID
+source "$(dirname "$0")/../../_comun.sh"
+read -r S1 S2 < <(dba <<'SQL' | tr '\n' ' '
+SELECT MAX(DECODE(etq, 'V1_INI', snap_id)) || ' ' || MAX(DECODE(etq, 'V1_FIN', snap_id)) FROM t6.c17_snap;
+SQL
+)
+[ -n "${S2:-}" ] || { echo "Falta el intervalo AWR: ejecuta antes  caso C17 provocar"; exit 2; }
+titulo "1 · ASH: muestras de la web en los últimos 10 minutos, por acción, SQL y evento"
+sesion DBA "/ as sysdba" <<'SQL'
+ALTER SESSION SET CONTAINER = FREEPDB1;
+SET ECHO OFF
+COLUMN action FORMAT A10
+COLUMN evento FORMAT A24
+SELECT action, sql_id, NVL(event, 'ON CPU') AS evento, COUNT(*) AS muestras
+  FROM v$active_session_history
+ WHERE module = 'tienda_web' AND action = 'C17_V1' AND sample_time > SYSDATE - 10 / 1440
+ GROUP BY action, sql_id, NVL(event, 'ON CPU') ORDER BY muestras DESC FETCH FIRST 5 ROWS ONLY;
+SQL
+titulo "2 · AWR: las sentencias con más tiempo en el intervalo $S1 → $S2 (deltas)"
+sesion DBA "/ as sysdba" <<SQL
+ALTER SESSION SET CONTAINER = FREEPDB1;
+SET ECHO OFF
+COLUMN texto FORMAT A42
+SELECT s.sql_id, s.plan_hash_value AS plan_hash, SUM(s.executions_delta) AS ejec, ROUND(SUM(s.elapsed_time_delta) / 1e6, 1) AS seg,
+       ROUND(SUM(s.buffer_gets_delta) / NULLIF(SUM(s.executions_delta), 0)) AS gets_ejec,
+       (SELECT SUBSTR(REGEXP_REPLACE(DBMS_LOB.SUBSTR(t.sql_text, 200, 1), '\s+', ' '), 1, 42) FROM awr_pdb_sqltext t
+         WHERE t.sql_id = s.sql_id AND ROWNUM = 1) AS texto
+  FROM awr_pdb_sqlstat s WHERE s.snap_id > $S1 AND s.snap_id <= $S2
+ GROUP BY s.sql_id, s.plan_hash_value ORDER BY seg DESC FETCH FIRST 4 ROWS ONLY;
+SQL
+titulo "3 · ADDM del intervalo $S1 → $S2 (solo los hallazgos y las recomendaciones)"
+sesion DBA "/ as sysdba" <<SQL | grep -aE 'Total database time|average number of active|There are no findings|Summary of Findings|Finding [0-9]|Impact is|Recommendation [0-9]|Run SQL Tuning|was executed [0-9]+ times|^\[DBA\] +[0-9] +[A-Z]' | head -24
+ALTER SESSION SET CONTAINER = FREEPDB1;
+SET ECHO OFF FEEDBACK OFF
+SET LONG 1000000 LONGCHUNKSIZE 1000000 PAGESIZE 0 LINESIZE 130
+VARIABLE tarea VARCHAR2(60)
+EXEC :tarea := 'T6_C17_ADDM'
+BEGIN DBMS_ADDM.DELETE(:tarea); EXCEPTION WHEN OTHERS THEN NULL; END;
+/
+EXEC DBMS_ADDM.ANALYZE_DB(:tarea, $S1, $S2)
+SELECT DBMS_ADDM.GET_REPORT(:tarea) FROM dual;
+SQL
+titulo "4 · El plan REAL del SQL que señalan ASH, AWR y ADDM: mira los predicados"
+sesion DBA "/ as sysdba" <<'SQL'
+ALTER SESSION SET CONTAINER = FREEPDB1;
+SET SERVEROUTPUT OFF LINESIZE 160
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(
+  (SELECT sql_id FROM v$sql WHERE sql_text LIKE 'SELECT /*+ t6_cp_v1 */%' AND ROWNUM = 1), NULL, 'TYPICAL -BYTES -NOTE -HINT_REPORT'));
+SQL
+paso "Lectura: TABLE ACCESS FULL con filter(TO_NUMBER(\"CODIGO_POSTAL\")=:B1). La V1 pasa un NUMBER contra una columna"
+paso "VARCHAR2: Oracle convierte la COLUMNA en cada fila y el índice IX_T6_PED_CP no se puede usar (como en C07)."
+
+
+==================== PROMPT 3 ====================
+
+14:56:52 E021 SYS@FREE> SET LINESIZE 200
+SET PAGESIZE 100
+
+COLUMN accion FORMAT A15
+COLUMN sql_id FORMAT A13
+COLUMN evento FORMAT A35
+
+SELECT action AS accion,
+       sql_id,
+       NVL(event, 'ON CPU') AS evento,
+       COUNT(*) AS muestras
+FROM v$active_session_history
+WHERE module = 'tienda_web'
+  AND action = 'C17_V1'
+  AND sample_time BETWEEN
+      TIMESTAMP '2026-12-13 14:28:07'
+      AND TIMESTAMP '2026-12-13 14:30:08'
+GROUP BY action, sql_id, NVL(event, 'ON CPU')
+ORDER BY muestras DESC;14:56:55 E021 SYS@FREE> 14:56:55 E021 SYS@FREE> 14:56:55 E021 SYS@FREE> 14:56:55 E021 SYS@FREE> 14:56:55 E021 SYS@FREE> 14:56:55 E021 SYS@FREE> 14:56:55 E021 SYS@FREE> 14:56:55   2  14:56:55   3  14:56:55   4  14:56:55   5  14:56:55   6  14:56:55   7  14:56:55   8  14:56:55   9  14:56:55  10  14:56:55  11  14:56:55  12
+
+ACCION          SQL_ID        EVENTO                                MUESTRAS
+--------------- ------------- ----------------------------------- ----------
+C17_V1          0dbx7196jdajy ON CPU                                     257
+C17_V1          4hyvggxmf6usw resmgr:cpu quantum                          22
+C17_V1          0dbx7196jdajy resmgr:cpu quantum                          14
+C17_V1          b881wb311grva resmgr:cpu quantum                           1
+
+
+==================== PROMPT 4 ====================
+
+14:57:08 E021 SYS@FREE> SELECT sql_id,
+       child_number,
+       plan_hash_value,
+       executions
+FROM v$sql
+WHERE sql_id = '0dbx7196jdajy';14:57:30   2  14:57:30   3  14:57:30   4  14:57:30   5  14:57:30   6
+
+no rows selected
+
+14:57:31 E021 SYS@FREE> SELECT plan_table_output
+FROM TABLE(
+    DBMS_XPLAN.DISPLAY_AWR(
+        '0dbx7196jdajy',
+        2571571058,
+        NULL,
+        'TYPICAL +PREDICATE'
+    )
+);14:57:37   2  14:57:37   3  14:57:37   4  14:57:37   5  14:57:37   6  14:57:37   7  14:57:37   8  14:57:37   9
+
+no rows selected
+
+
+==================== PROMPT 5 ====================
+
+14:58:09 E021 SYS@FREE> SELECT dbid,
+       sql_id,
+       plan_hash_value,
+       COUNT(*) AS operaciones
+FROM awr_pdb_sql_plan
+WHERE sql_id = '0dbx7196jdajy'
+GROUP BY dbid, sql_id, plan_hash_value;14:58:10   2  14:58:10   3  14:58:10   4  14:58:10   5  14:58:10   6  14:58:10   7
+
+      DBID SQL_ID        PLAN_HASH_VALUE OPERACIONES
+---------- ------------- --------------- -----------
+3457782515 0dbx7196jdajy      2571571058           3
+
+1 row selected.
+
+
+==================== PROMPT 6 ====================
+
+14:58:46 E021 SYS@FREE> SELECT plan_table_output
+FROM TABLE(
+    DBMS_XPLAN.DISPLAY_WORKLOAD_REPOSITORY(
+        sql_id          => '0dbx7196jdajy',
+        plan_hash_value => 2571571058,
+        format          => 'TYPICAL +PREDICATE',
+        dbid            => 3457782515,
+        awr_location    => 'AWR_PDB'
+    )
+);14:58:48   2  14:58:48   3  14:58:48   4  14:58:48   5  14:58:48   6  14:58:48   7  14:58:48   8  14:58:48   9  14:58:48  10
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID 0dbx7196jdajy
+--------------------
+SELECT /*+ t6_cp_v1 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------------------------
+| Id  | Operation          | Name   | Rows  | Bytes | Cost (%CPU)| Time     |
+-----------------------------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |       |       |  1449 (100)|          |
+|   1 |  SORT AGGREGATE    |        |     1 |    11 |            |          |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |    91 |  1001 |  1449   (1)| 00:00:01 |
+-----------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter(TO_NUMBER("CODIGO_POSTAL")=:B1)
+
+Hint Report (identified by operation id / Query Block Name / Object Alias):
+Total hints for statement: 1 (E - Syntax error (1))
+---------------------------------------------------------------------------
+
+   1 -  SEL$1
+         E -  t6_cp_v1
+
+SQL Analysis Report (identified by operation id/Query Block Name/Object Alias):
+-------------------------------------------------------------------------------
+
+   2 -  SEL$1 / "PEDIDO"@"SEL$1"
+           -  The following columns have predicates which preclude their
+              use as keys in index range scan. Consider rewriting the
+              predicates.
+                "CODIGO_POSTAL"
+
+
+36 rows selected.
+
+
+==================== PROMPT 7 ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ archivo="docs/bitacora/lab7/evidencia/casos/$(date -u +%Y%m%dT%H%M%SZ)_C17_diagnostico_complementario.txt"
+
+{
+    echo "Alumno: E021"
+    echo "Caso: C17 - Diagnostico complementario"
+    echo "Fecha UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "Contenedor: $(docker inspect --format '{{.Id}}' oralab-26ai)"
+    echo "Intervalo AWR original: 46 - 47"
+
+    docker exec -i oralab-26ai sqlplus -s / as sysdba <<'SQL'
+WHENEVER SQLERROR EXIT SQL.SQLCODE
+ALTER SESSION SET CONTAINER = FREEPDB1;
+
+SET LINESIZE 200
+SET PAGESIZE 100
+SET FEEDBACK ON
+
+SHOW USER
+SHOW CON_NAME
+
+PROMPT == Identificacion de la base ==
+SELECT dbid, name FROM v$database;
+SELECT instance_name, startup_time FROM v$instance;
+
+PROMPT == 1. Recuperacion de ASH del intervalo original ==
+
+COLUMN accion FORMAT A15
+COLUMN sql_id FORMAT A13
+COLUMN evento FORMAT A35
+
+SELECT action AS accion,
+       sql_id,
+       NVL(event, 'ON CPU') AS evento,
+       COUNT(*) AS muestras
+FROM v$active_session_history
+WHERE module = 'tienda_web'
+  AND action = 'C17_V1'
+  AND sample_time BETWEEN
+      TIMESTAMP '2026-12-13 14:28:07'
+      AND TIMESTAMP '2026-12-13 14:30:08'
+GROUP BY action, sql_id, NVL(event, 'ON CPU')
+ORDER BY muestras DESC;
+
+PROMPT == 2. Localizacion del plan historico ==
+
+SELECT dbid,
+       sql_id,
+       plan_hash_value,
+       COUNT(*) AS operaciones
+FROM awr_pdb_sql_plan
+sha256sum "$archivo"chivo" 'AWR_PDB'5,REDICATE', ==
+Alumno: E021
+Caso: C17 - Diagnostico complementario
+Fecha UTC: 2026-12-13T15:00:40Z
+Contenedor: 9facb78e8b70218d7d502bb555e6339dbb6b5e6482adeedd726146927724081a
+Intervalo AWR original: 46 - 47
+
+Session altered.
+
+USER is "SYS"
+
+CON_NAME
+------------------------------
+FREEPDB1
+== Identificacion de la base ==
+
+      DBID NAME
+---------- ---------
+1509902213 FREE
+
+1 row selected.
+
+
+INSTANCE_NAME    STARTUP_T
+---------------- ---------
+FREE             13-DEC-26
+
+1 row selected.
+
+== 1. Recuperacion de ASH del intervalo original ==
+
+ACCION          SQL_ID        EVENTO                                MUESTRAS
+--------------- ------------- ----------------------------------- ----------
+C17_V1          0dbx7196jdajy ON CPU                                     257
+C17_V1          4hyvggxmf6usw resmgr:cpu quantum                          22
+C17_V1          0dbx7196jdajy resmgr:cpu quantum                          14
+C17_V1          b881wb311grva resmgr:cpu quantum                           1
+
+4 rows selected.
+
+== 2. Localizacion del plan historico ==
+
+      DBID SQL_ID        PLAN_HASH_VALUE OPERACIONES
+---------- ------------- --------------- -----------
+3457782515 0dbx7196jdajy      2571571058           3
+
+1 row selected.
+
+== 3. Recuperacion del plan desde AWR_PDB ==
+
+PLAN_TABLE_OUTPUT
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID 0dbx7196jdajy
+--------------------
+SELECT /*+ t6_cp_v1 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------------------------
+| Id  | Operation          | Name   | Rows  | Bytes | Cost (%CPU)| Time     |
+-----------------------------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |       |       |  1449 (100)|          |
+|   1 |  SORT AGGREGATE    |        |     1 |    11 |            |          |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |    91 |  1001 |  1449   (1)| 00:00:01 |
+-----------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter(TO_NUMBER("CODIGO_POSTAL")=:B1)
+
+Hint Report (identified by operation id / Query Block Name / Object Alias):
+Total hints for statement: 1 (E - Syntax error (1))
+---------------------------------------------------------------------------
+
+   1 -  SEL$1
+         E -  t6_cp_v1
+
+SQL Analysis Report (identified by operation id/Query Block Name/Object Alias):
+-------------------------------------------------------------------------------
+
+   2 -  SEL$1 / "PEDIDO"@"SEL$1"
+           -  The following columns have predicates which preclude their
+              use as keys in index range scan. Consider rewriting the
+              predicates.
+                "CODIGO_POSTAL"
+
+
+36 rows selected.
+
+Evidencia: docs/bitacora/lab7/evidencia/casos/20261213T150040Z_C17_diagnostico_complementario.txt
+ab174a6708e9ef856f5469aeda67c8fd02776b9d3f5c6a5d558b5aa74ede9c00  docs/bitacora/lab7/evidencia/casos/20261213T150040Z_C17_diagnostico_complementario.txt
+
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+Inspección del script original:
+
+```bash
+cat scripts/t6/6.5/C17_inc604-awr/diagnosticar.sh
+```
+
+Recuperación de las muestras ASH correspondientes al
+intervalo original:
+
+```sql
+SET LINESIZE 200
+SET PAGESIZE 100
+
+COLUMN accion FORMAT A15
+COLUMN sql_id FORMAT A13
+COLUMN evento FORMAT A35
+
+SELECT action AS accion,
+       sql_id,
+       NVL(event, 'ON CPU') AS evento,
+       COUNT(*) AS muestras
+FROM v$active_session_history
+WHERE module = 'tienda_web'
+  AND action = 'C17_V1'
+  AND sample_time BETWEEN
+      TIMESTAMP '2026-12-13 14:28:07'
+      AND TIMESTAMP '2026-12-13 14:30:08'
+GROUP BY action, sql_id, NVL(event, 'ON CPU')
+ORDER BY muestras DESC;
+```
+
+Búsqueda del cursor en memoria:
+
+```sql
+SELECT sql_id,
+       child_number,
+       plan_hash_value,
+       executions
+FROM v$sql
+WHERE sql_id = '0dbx7196jdajy';
+```
+
+Primer intento de recuperación del plan histórico:
+
+```sql
+SELECT plan_table_output
+FROM TABLE(
+    DBMS_XPLAN.DISPLAY_AWR(
+        '0dbx7196jdajy',
+        2571571058,
+        NULL,
+        'TYPICAL +PREDICATE'
+    )
+);
+```
+
+Localización del plan histórico en la PDB:
+
+```sql
+SELECT dbid,
+       sql_id,
+       plan_hash_value,
+       COUNT(*) AS operaciones
+FROM awr_pdb_sql_plan
+WHERE sql_id = '0dbx7196jdajy'
+GROUP BY dbid, sql_id, plan_hash_value;
+```
+
+Recuperación satisfactoria del plan:
+
+```sql
+SELECT plan_table_output
+FROM TABLE(
+    DBMS_XPLAN.DISPLAY_WORKLOAD_REPOSITORY(
+        sql_id          => '0dbx7196jdajy',
+        plan_hash_value => 2571571058,
+        format          => 'TYPICAL +PREDICATE',
+        dbid            => 3457782515,
+        awr_location    => 'AWR_PDB'
+    )
+);
+```
+
+Generación de la evidencia complementaria:
+
+```bash
+archivo="docs/bitacora/lab7/evidencia/casos/$(date -u +%Y%m%dT%H%M%SZ)_C17_diagnostico_complementario.txt"
+
+{
+    echo "Alumno: E021"
+    echo "Caso: C17 - Diagnostico complementario"
+    echo "Fecha UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "Contenedor: $(docker inspect --format '{{.Id}}' oralab-26ai)"
+    echo "Intervalo AWR original: 46 - 47"
+
+    docker exec -i oralab-26ai sqlplus -s / as sysdba <<'SQL'
+WHENEVER SQLERROR EXIT SQL.SQLCODE
+ALTER SESSION SET CONTAINER = FREEPDB1;
+
+SET LINESIZE 200
+SET PAGESIZE 100
+SET FEEDBACK ON
+
+SHOW USER
+SHOW CON_NAME
+
+PROMPT == Identificacion de la base ==
+SELECT dbid, name FROM v$database;
+SELECT instance_name, startup_time FROM v$instance;
+
+PROMPT == 1. Recuperacion de ASH del intervalo original ==
+
+COLUMN accion FORMAT A15
+COLUMN sql_id FORMAT A13
+COLUMN evento FORMAT A35
+
+SELECT action AS accion,
+       sql_id,
+       NVL(event, 'ON CPU') AS evento,
+       COUNT(*) AS muestras
+FROM v$active_session_history
+WHERE module = 'tienda_web'
+  AND action = 'C17_V1'
+  AND sample_time BETWEEN
+      TIMESTAMP '2026-12-13 14:28:07'
+      AND TIMESTAMP '2026-12-13 14:30:08'
+GROUP BY action, sql_id, NVL(event, 'ON CPU')
+ORDER BY muestras DESC;
+
+PROMPT == 2. Localizacion del plan historico ==
+
+SELECT dbid,
+       sql_id,
+       plan_hash_value,
+       COUNT(*) AS operaciones
+FROM awr_pdb_sql_plan
+WHERE sql_id = '0dbx7196jdajy'
+GROUP BY dbid, sql_id, plan_hash_value;
+
+PROMPT == 3. Recuperacion del plan desde AWR_PDB ==
+
+SELECT plan_table_output
+FROM TABLE(
+    DBMS_XPLAN.DISPLAY_WORKLOAD_REPOSITORY(
+        sql_id          => '0dbx7196jdajy',
+        plan_hash_value => 2571571058,
+        format          => 'TYPICAL +PREDICATE',
+        dbid            => 3457782515,
+        awr_location    => 'AWR_PDB'
+    )
+);
+
+EXIT
+SQL
+} | tee "$archivo"
+
+echo "Evidencia: $archivo"
+sha256sum "$archivo"
+```
+
+Fuente técnica complementaria:
+
+https://docs.oracle.com/en/database/oracle/oracle-database/26/arpls/DBMS_XPLAN.html
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7. Caso C17: Diagnosticar.
+Script original inspeccionado: scripts/t6/6.5/C17_inc604-awr/diagnosticar.sh
+
+- **Propósito (para qué lo necesitaba):** Comprender los resultados de ASH, AWR y ADDM, investigar la ausencia de muestras ASH y del cursor objetivo, recuperar el plan histórico almacenado en el repositorio AWR de FREEPDB1, confirmar la causa raíz del incidente y conservar una evidencia complementaria reproducible sin repetir la carga de trabajo original.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Durante el diagnóstico de C17 se ha podido detectaro que la consulta ASH original no recuperaba muestras porque utilizaba una ventana temporal de diez minutos que ya no coincidía con la carga. Ha sido sustituido dicho filtro por el intervalo comprendido entre las instantáneas 46 y 47, recuperando 294 muestras, de las cuales 271 corresponden al SQL_ID 0dbx7196jdajy.
+
+También he comprobado que el cursor ya no estaba disponible en V$SQL y que DISPLAY_AWR no recuperaba el plan. Mediante AWR_PDB_SQL_PLAN he localizado el plan histórico y he utilizado DISPLAY_WORKLOAD_REPOSITORY indicando el DBID de la PDB. El plan confirma un TABLE ACCESS FULL provocado por la conversión implícita de CODIGO_POSTAL. Finalmente, he guardado una evidencia complementaria y calculado su SHA-256, sin repetir la carga ni modificar los datos.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias oficiales relacionadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T143008Z_C17_provocar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T145110Z_C17_entender.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T145504Z_C17_diagnosticar.txt
+
+Evidencia complementaria generada por el alumno: docs/bitacora/lab7/evidencia/casos/20261213T150040Z_C17_diagnostico_complementario.txt
+
+Evidencia previa relacionada con la misma sentencia: docs/bitacora/lab7/evidencia/casos/20261212T172618Z_C07_diagnosticar.txt
+
+SHA-256 calculado: ab174a6708e9ef856f5469aeda67c8fd02776b9d3f5c6a5d558b5aa74ede9c00
+
+No se modificaron los scripts originales ni se repitió la carga V1.
+
+## Entrada 44 — C17: Solucionar
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C17 solucionar
+== Caso C17 ★ · INC-604 de principio a fin: AWR, ASH, ADDM y un solo cambio
+>> 6.5/C17_inc604-awr/solucionar.sql  ->  salidas/C17_solucionar.txt
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET LINESIZE 160 SERVEROUTPUT OFF
+SYS@FREE> COLUMN argumento FORMAT A20
+SYS@FREE> COLUMN tipo FORMAT A10
+SYS@FREE> COLUMN procedimiento FORMAT A22
+SYS@FREE> SELECT subprogram_id, package_name || '.' || object_name AS procedimiento, argument_name AS argumento, data_type AS tipo
+  2    FROM dba_arguments WHERE owner = 'T6' AND package_name = 'APP' AND object_name LIKE 'BUSCAR_CP%' ORDER BY 1;
+
+SUBPROGRAM_ID PROCEDIMIENTO          ARGUMENTO            TIPO
+------------- ---------------------- -------------------- ----------
+            5 APP.BUSCAR_CP_V1       P_CP                 NUMBER
+            6 APP.BUSCAR_CP_V2       P_CP                 VARCHAR2
+
+2 rows selected.
+
+SYS@FREE> PROMPT == Prueba de humo de la V2 antes de la carga: 20 búsquedas y su plan ==
+== Prueba de humo de la V2 antes de la carga: 20 búsquedas y su plan ==
+SYS@FREE> SET ECHO OFF
+
+PL/SQL procedure successfully completed.
+
+PLAN_TABLE_OUTPUT
+------------------------------------------------------------------------------------------------------------------------------------------------------
+EXPLAINED SQL STATEMENT:
+------------------------
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2982358210
+
+-------------------------------------------------------------
+| Id  | Operation                            | Name         |
+-------------------------------------------------------------
+|   0 | SELECT STATEMENT                     |              |
+|   1 |  SORT AGGREGATE                      |              |
+|   2 |   TABLE ACCESS BY INDEX ROWID BATCHED| PEDIDO       |
+|*  3 |    INDEX RANGE SCAN                  | IX_T6_PED_CP |
+-------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("CODIGO_POSTAL"=:B1)
+
+21 rows selected.
+
+-- El despliegue: la web llama a buscar_cp_v2(TO_CHAR(:cp)). La fase validar repite LA MISMA carga con la V2.
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T150401Z_C17_solucionar.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7.
+
+- **Propósito (para qué lo necesitaba):** Comprender la intervención mediante un único cambio, interpretar los tipos de datos de los parámetros de ambas versiones, analizar la prueba de humo y comprobar la recuperación del acceso mediante el índice existente.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Comprobar mediante DBA_ARGUMENTS que la versión V1 utiliza un parámetro NUMBER, mientras que V2 utiliza VARCHAR2. La intervención consiste exclusivamente en utilizar la versión compatible con el tipo de dato de CODIGO_POSTAL. Tras realizar una prueba de humo de 20 búsquedas, he obtenido el plan 2982358210, que utiliza INDEX RANGE SCAN sobre IX_T6_PED_CP y elimina la conversión implícita de la columna. Queda pendiente comprobar el cumplimiento del SLO mediante la repetición de la carga original.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias relacionadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T145504Z_C17_diagnosticar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T150040Z_C17_diagnostico_complementario.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T150401Z_C17_solucionar.txt
+```
+
+## Entrada 45 — C17: Validar
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ t6 fra
+FILE_TYPE               PCT_USADO   ARCHIVOS
+---------------------- ---------- ----------
+ARCHIVED LOG                25.45         11
+BACKUP PIECE                 1.81          4
+ LIMITE_MB   USADO_MB        PCT
+---------- ---------- ----------
+      4096       1117       27.3
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C17 validar
+== Caso C17 ★ · INC-604 de principio a fin: AWR, ASH, ADDM y un solo cambio
+>> 6.5/C17_inc604-awr/validar.sh  ->  salidas/C17_validar.txt
+   carga C17_V2: 3 sesiones de la aplicación durante 120 s ...
+   carga C17_V2 terminada
+OK    SLO de la búsqueda: p95 V2 = .58 ms (< 20) · antes 38.2 ms
+OK    Capacidad con la misma carga: 34215 búsquedas frente a 7027
+OK    AWR (deltas del intervalo): lecturas por ejecución 93 en V2 frente a 4969 en V1
+OK    Línea base ANTES y DESPUES registradas (t6 base ver C17)
+OK    La V2 usa el índice IX_T6_PED_CP
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T150916Z_C17_validar.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación y cálculo de las mejoras experimentales.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7.
+
+- **Propósito (para qué lo necesitaba):** Interpretar las cinco validaciones oficiales, cuantificar la reducción de la latencia p95, el aumento de la capacidad de procesamiento y la reducción de las lecturas lógicas por ejecución mediante los deltas de AWR.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Se ha repetido la carga de trabajo con tres sesiones durante 120 segundos, utilizando exclusivamente la versión V2. Las cinco comprobaciones han resultado satisfactorias. La latencia p95 ha disminuido de 38,2 a 0,58 ms, lo que supone una reducción del 98,48 %. La capacidad de procesamiento se ha multiplicado por 4,87 y las lecturas lógicas por ejecución han disminuido de 4.969 a 93, una reducción del 98,13 %. Con ello se ha podido constatar como la  corrección del tipo de dato del parámetro permite cumplir el SLO sin incrementar los recursos ni crear nuevos índices.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias relacionadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T143008Z_C17_provocar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T145110Z_C17_entender.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T150401Z_C17_solucionar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T150916Z_C17_validar.txt
+```
+
+## Entrada 46 — C17: Observar y cierre del incidente INC-604
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C17 observar
+== Caso C17 ★ · INC-604 de principio a fin: AWR, ASH, ADDM y un solo cambio
+>> 6.5/C17_inc604-awr/observar.sql  ->  salidas/C17_observar.txt
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO OFF LINESIZE 160
+
+VERSION SQL_ID        PLAN_HASH_VALUE EJECUCIONES MS_POR_EJEC GETS_POR_EJEC
+------- ------------- --------------- ----------- ----------- -------------
+V1      0dbx7196jdajy      2571571058        6762       37.01          4969
+V2      53mx77snb43uw      2982358210       34151         .28            93
+
+2 rows selected.
+
+== El plan de la V1, guardado en AWR (sirve aunque el cursor ya no esté en memoria) ==
+-- En una PDB: awr_location => 'AWR_PDB'. Sin él se lee el AWR de la raíz y no sale nada.
+
+PLAN_TABLE_OUTPUT
+------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID 0dbx7196jdajy
+--------------------
+SELECT /*+ t6_cp_v1 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2571571058
+
+----------------------------------------------------------
+| Id  | Operation          | Name   | Rows | Cost (%CPU)|
+----------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |       |  1449 (100)|
+|   1 |  SORT AGGREGATE    |        |     1 |            |
+|   2 |   TABLE ACCESS FULL| PEDIDO |    91 |  1449   (1)|
+----------------------------------------------------------
+
+15 rows selected.
+
+== Lo que debes retener (método de los 8 pasos, playbook PB-2) ==
+1. Definir: el síntoma en SLI y SLO (p95 < 20 ms), no en adjetivos. Línea base ANTES de tocar nada (t6 base, t6 awr snap).
+2. De lo general a lo concreto: ASH dice quién y en qué; AWR, qué SQL del intervalo; ADDM lo cuantifica; el plan, por qué.
+3. UN solo cambio y la MISMA carga para medir: así la mejora tiene una causa demostrable.
+4. La evidencia del cierre: AWR antes y después del mismo SQL (deltas), no una impresión.
+5. Variante de examen: ADDM propone «SQL Tuning Advisor» o un índice; la causa real era el tipo de dato (caso C21).
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T151154Z_C17_observar.txt
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ t6 base ver C17
+== Líneas base registradas (T6.LINEA_BASE) ==
+
+HORA     CASO ETIQUETA             SQL_ID         PLAN_HASH       EJEC     MS_EJEC  GETS_EJEC FILAS_EJEC MEJORA
+-------- ---- -------------------- ------------- ---------- ---------- ----------- ---------- ---------- ----------
+14:30:08 C17  ANTES                0dbx7196jdajy 2571571058       6762       37.01       4969          1 x1.0
+15:09:16 C17  DESPUES              53mx77snb43uw 2982358210      34151        0.28         93          1 x132.2
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ t6 fra
+FILE_TYPE               PCT_USADO   ARCHIVOS
+---------------------- ---------- ----------
+ARCHIVED LOG                25.45         11
+BACKUP PIECE                 1.81          4
+ LIMITE_MB   USADO_MB        PCT
+---------- ---------- ----------
+      4096       1117       27.3
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ find docs/bitacora/lab7/evidencia/herramientas -type f | sort
+docs/bitacora/lab7/evidencia/herramientas/20261212T155320Z_t6-salud.txt
+docs/bitacora/lab7/evidencia/herramientas/20261213T121144Z_t6-estad.txt
+docs/bitacora/lab7/evidencia/herramientas/20261213T125624Z_t6-estad.txt
+docs/bitacora/lab7/evidencia/herramientas/20261213T131135Z_t6-estad.txt
+docs/bitacora/lab7/evidencia/herramientas/20261213T132244Z_t6-indices.txt
+docs/bitacora/lab7/evidencia/herramientas/20261213T142800Z_t6-fra.txt
+docs/bitacora/lab7/evidencia/herramientas/20261213T143008Z_t6-base.txt
+docs/bitacora/lab7/evidencia/herramientas/20261213T150710Z_t6-fra.txt
+docs/bitacora/lab7/evidencia/herramientas/20261213T150916Z_t6-base.txt
+docs/bitacora/lab7/evidencia/herramientas/20261213T151159Z_t6-base.txt
+docs/bitacora/lab7/evidencia/herramientas/20261213T151205Z_t6-fra.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica a la interpretación de los resultados. Se han utilizado las herramientas del kit para consultar las líneas base y la FRA.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7.
+
+- **Propósito (para qué lo necesitaba):** Interpretar las métricas definitivas de AWR, comparar las líneas base ANTES y DESPUES, diferenciar el tiempo medio SQL de la latencia p95, cuantificar el trabajo lógico acumulado y comprobar el estado final de la FRA.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Comparar los resultados de ambas versiones mediante los deltas de AWR y las líneas base registradas. El tiempo medio SQL ha disminuido de 37,01 a 0,28 ms, lo que supone una mejora de aproximadamente 132,2 veces. Las lecturas lógicas por ejecución han pasado de 4.969 a 93 y la latencia p95 ha descendido a 0,58 ms, cumpliendo el SLO establecido. También se ha podido verificar como el plan original continúa disponible en el histórico AWR de la PDB y que la ocupación de la FRA se ha mantenido en el 27,3 %. Los resultados permiten cerrar el incidente tras aplicar un único cambio en la aplicación.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias oficiales relacionadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T143008Z_C17_provocar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T145110Z_C17_entender.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T145504Z_C17_diagnosticar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T150401Z_C17_solucionar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T150916Z_C17_validar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151154Z_C17_observar.txt
+
+Evidencia complementaria:
+
+docs/bitacora/lab7/evidencia/casos/20261213T150040Z_C17_diagnostico_complementario.txt
+
+Evidencias de las herramientas:
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T142800Z_t6-fra.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T143008Z_t6-base.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T150710Z_t6-fra.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T150916Z_t6-base.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T151159Z_t6-base.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T151205Z_t6-fra.txt
+
+## Entrada 47 — C18: Provocar y entender la regresión del plan
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+Primer prompt:
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C18 provocar
+== Caso C18 ★ · El plan bueno no se pierde: SQL Plan Management
+>> 6.5/C18_spm/provocar.sh  ->  salidas/C18_provocar.txt
+
+==================== Lunes: el informe de pendientes con el histograma de ESTADO (y AWR guardando lo que pasa) ====================
+LUNES        plan 1767728868  212 lecturas/ejecución  2.6 ms  línea base: (ninguna)
+
+==================== Noche: la tarea de estadísticas recoge PEDIDO con las preferencias de la tabla (SIZE 1: sin histograma) ====================
+Preferencia METHOD_OPT de PEDIDO: FOR ALL COLUMNS SIZE 1
+
+==================== Martes: el mismo informe ====================
+MARTES       plan 2571571058  5227 lecturas/ejecución  11 ms  línea base: (ninguna)
+
+-- Hecho. Los de finanzas dicen que «el informe de pendientes tarda más desde hoy». Siguiente fase: caso C18 entender
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T151542Z_C18_provocar.txt
+```
+
+Segundo prompt:
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C18 entender
+== Caso C18 ★ · El plan bueno no se pierde: SQL Plan Management
+>> 6.5/C18_spm/entender.sql  ->  salidas/C18_entender.txt
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO OFF
+
+DIA      SQL_ID        PLAN_HASH_VALUE       EJEC  GETS_EJEC
+-------- ------------- --------------- ---------- ----------
+LUNES    8hn59jfgw00y7      1767728868         20        212
+MARTES   8hn59jfgw00y7      2571571058         20       5227
+
+2 rows selected.
+
+-- Lectura: el mismo SQL_ID con otro PLAN_HASH_VALUE y varias veces más lecturas por ejecución. Nadie ha tocado
+-- el código: ha cambiado el entorno del optimizador (las estadísticas). Es el síntoma de una regresión de plan.
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T151650Z_C18_entender.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación y cálculo de las métricas de rendimiento.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7. Caso C18: Provocar y Entender.
+
+- **Propósito (para qué lo necesitaba):** Comprender una regresión del plan de ejecución provocada por la recogida de estadísticas sin histogramas, diferenciar SQL_ID y PLAN_HASH_VALUE y cuantificar el incremento del tiempo y del trabajo lógico de la misma sentencia SQL.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Al reproducir una regresión de rendimiento mediante la recogida de estadísticas sin histogramas, se ha podido comprobar como la sentencia conserva el SQL_ID 8hn59jfgw00y7, pero su plan cambia de 1767728868 a 2571571058. Las lecturas lógicas por ejecución aumentan de 212 a 5.227 y el tiempo pasa de 2,6 a 11 ms. Como ambos experimentos realizan 20 ejecuciones, he podido comparar el trabajo lógico bajo las mismas condiciones de número de ejecuciones. La regresión se produce sin modificar el código de la sentencia.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias relacionadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T151542Z_C18_provocar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151650Z_C18_entender.txt
+
+## Entrada 48 — C18: Diagnosticar la regresión del plan
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C18 diagnosticar
+== Caso C18 ★ · El plan bueno no se pierde: SQL Plan Management
+>> 6.5/C18_spm/diagnosticar.sql  ->  salidas/C18_diagnosticar.txt
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET LINESIZE 160 SERVEROUTPUT OFF
+SYS@FREE> PROMPT == El plan de hoy (cursor en memoria) ==
+== El plan de hoy (cursor en memoria) ==
+SYS@FREE> SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(
+  2    (SELECT sql_id FROM v$sql WHERE sql_text LIKE 'SELECT /* t6_c18_pendientes */%' AND ROWNUM = 1),
+  3    (SELECT MAX(child_number) FROM v$sql WHERE sql_text LIKE 'SELECT /* t6_c18_pendientes */%' AND is_shareable = 'Y'), 'BASIC +ROWS +COST'));
+
+PLAN_TABLE_OUTPUT
+------------------------------------------------------------------------------------------------------------------------------------------------------
+EXPLAINED SQL STATEMENT:
+------------------------
+SELECT /* t6_c18_pendientes */ COUNT(*), SUM(importe),
+MAX(fecha_pedido) FROM t6.pedido WHERE estado = 'P'
+
+Plan hash value: 2571571058
+
+----------------------------------------------------------
+| Id  | Operation          | Name   | Rows  | Cost (%CPU)|
+----------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |       |  1450 (100)|
+|   1 |  SORT AGGREGATE    |        |     1 |            |
+|   2 |   TABLE ACCESS FULL| PEDIDO |   250K|  1450   (1)|
+----------------------------------------------------------
+
+15 rows selected.
+
+SYS@FREE> PROMPT == Los planes que AWR conoce de este SQL (el del lunes sigue ahí) ==
+== Los planes que AWR conoce de este SQL (el del lunes sigue ahí) ==
+SYS@FREE> SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_WORKLOAD_REPOSITORY(
+  2    sql_id => (SELECT sql_id FROM v$sql WHERE sql_text LIKE 'SELECT /* t6_c18_pendientes */%' AND ROWNUM = 1),
+  3    format => 'BASIC +ROWS +COST', awr_location => 'AWR_PDB'));
+
+PLAN_TABLE_OUTPUT
+------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID 8hn59jfgw00y7
+--------------------
+SELECT /* t6_c18_pendientes */ COUNT(*), SUM(importe),
+MAX(fecha_pedido) FROM t6.pedido WHERE estado = 'P'
+
+Plan hash value: 1767728868
+
+--------------------------------------------------------------------------------------
+| Id  | Operation                            | Name             | Rows  | Cost (%CPU)|
+--------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                     |                  |       |   241 (100)|
+|   1 |  SORT AGGREGATE                      |                  |     1 |            |
+|   2 |   TABLE ACCESS BY INDEX ROWID BATCHED| PEDIDO           | 20000 |   241   (0)|
+|   3 |    INDEX RANGE SCAN                  | IX_T6_PED_ESTADO | 20000 |    39   (0)|
+--------------------------------------------------------------------------------------
+
+16 rows selected.
+
+SYS@FREE> PROMPT == Lo que cambió: el histograma de ESTADO ha desaparecido en la recogida nocturna ==
+== Lo que cambió: el histograma de ESTADO ha desaparecido en la recogida nocturna ==
+SYS@FREE> COLUMN column_name FORMAT A12
+SYS@FREE> SELECT column_name, num_distinct, histogram, TO_CHAR(last_analyzed, 'HH24:MI:SS') AS analizada
+  2    FROM dba_tab_col_statistics WHERE owner = 'T6' AND table_name = 'PEDIDO' AND column_name = 'ESTADO';
+
+COLUMN_NAME  NUM_DISTINCT HISTOGRAM       ANALIZAD
+------------ ------------ --------------- --------
+ESTADO                  4 NONE            15:15:40
+
+1 row selected.
+
+SYS@FREE> SELECT TO_CHAR(stats_update_time, 'YYYY-MM-DD HH24:MI:SS') AS recogidas FROM dba_tab_stats_history
+  2   WHERE owner = 'T6' AND table_name = 'PEDIDO' ORDER BY stats_update_time DESC FETCH FIRST 3 ROWS ONLY;
+
+RECOGIDAS
+-------------------
+2026-12-13 15:15:41
+2026-12-13 15:15:37
+2026-12-13 13:08:37
+
+3 rows selected.
+
+SYS@FREE> PROMPT -- Lectura: sin histograma, ESTADO = 'P' se estima en 1/4 de la tabla (250 000) y el optimizador prefiere
+-- Lectura: sin histograma, ESTADO = 'P' se estima en 1/4 de la tabla (250 000) y el optimizador prefiere
+SYS@FREE> PROMPT -- recorrerla entera. Con histograma sabe que son 20 000 y usa el índice. Arreglar las estadísticas es una
+-- recorrerla entera. Con histograma sabe que son 20 000 y usa el índice. Arreglar las estadísticas es una
+SYS@FREE> PROMPT -- solución (C13); SPM es la otra: que el plan probado no se pierda aunque el entorno vuelva a cambiar.
+-- solución (C13); SPM es la otra: que el plan probado no se pierda aunque el entorno vuelva a cambiar.
+SYS@FREE> EXIT
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T151905Z_C18_diagnosticar.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación de los planes de ejecución y las estadísticas.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7. Caso C18: Diagnosticar.
+
+- **Propósito (para qué lo necesitaba):** Comparar el plan histórico del lunes con el plan actual del martes, comprender cómo afecta
+la desaparición del histograma de ESTADO a la estimación de cardinalidad e identificar las alternativas de intervención mediante estadísticas o SQL Plan Management.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Recuperar el plan del martes mediante DISPLAY_CURSOR y el plan histórico del lunes mediante DISPLAY_WORKLOAD_REPOSITORY. Comprobar que la desaparición del histograma de ESTADO incrementa la cardinalidad estimada de 20.000 a 250.000 registros. Al disponer de cuatro valores distintos y no tener histograma, el optimizador realiza una estimación uniforme del 25 % de la tabla y selecciona un Full Table Scan. El plan anterior utilizaba el índice IX_T6_PED_ESTADO y realizaba considerablemente menos lecturas. La intervención mediante SPM permitirá recuperar el plan probado sin modificar inmediatamente las estadísticas.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias relacionadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T151542Z_C18_provocar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151650Z_C18_entender.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151905Z_C18_diagnosticar.txt
+```
+
+## Entrada 49 — C18: Solucionar mediante SQL Plan Management
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C18 solucionar
+== Caso C18 ★ · El plan bueno no se pierde: SQL Plan Management
+>> 6.5/C18_spm/solucionar.sh  ->  salidas/C18_solucionar.txt
+
+==================== 1 · Cargar el plan del lunes desde el AWR de la PDB como línea base (SQL plan baseline) ====================
+[DBA]
+[DBA] SYS> ALTER SESSION SET CONTAINER = FREEPDB1;
+[DBA]
+[DBA] Session altered.
+[DBA]
+[DBA] SYS> SET SERVEROUTPUT ON
+[DBA] SYS> COLUMN origin FORMAT A26
+[DBA] SYS> COLUMN plan_name FORMAT A32
+[DBA] SYS> DECLARE n PLS_INTEGER; i NUMBER; f NUMBER; bueno NUMBER;
+[DBA]   2  BEGIN
+[DBA]   3    SELECT MAX(DECODE(etq, 'LUNES_INI', snap_id)), MAX(DECODE(etq, 'LUNES_FIN', snap_id)) INTO i, f FROM t6.c18_snap;
+[DBA]   4    -- el plan del lunes se elige por sus NÚMEROS en AWR: el de menos lecturas por ejecución en ese intervalo
+[DBA]   5    SELECT plan_hash_value INTO bueno FROM (
+[DBA]   6      SELECT q.plan_hash_value, SUM(q.buffer_gets_delta) / NULLIF(SUM(q.executions_delta), 0) g
+[DBA]   7        FROM awr_pdb_sqlstat q JOIN awr_pdb_sqltext t ON t.sql_id = q.sql_id
+[DBA]   8       WHERE q.snap_id > i AND q.snap_id <= f AND DBMS_LOB.SUBSTR(t.sql_text, 40, 1) LIKE 'SELECT /* t6_c18_pendientes */%'
+[DBA]   9       GROUP BY q.plan_hash_value HAVING SUM(q.executions_delta) > 0 ORDER BY g FETCH FIRST 1 ROW ONLY);
+[DBA]  10    DBMS_OUTPUT.PUT_LINE('Plan del lunes en AWR (snapshots ' || i || ' a ' || f || '): ' || bueno);
+[DBA]  11    n := DBMS_SPM.LOAD_PLANS_FROM_AWR(begin_snap => i, end_snap => f,
+[DBA]  12           basic_filter => q'[sql_text LIKE 'SELECT /* t6_c18_pendientes */%' AND plan_hash_value = ]' || bueno);
+[DBA]  13    DBMS_OUTPUT.PUT_LINE('Planes cargados desde AWR como línea base aceptada: ' || n);
+[DBA]  14  END;
+[DBA]  15  /
+[DBA] Plan del lunes en AWR (snapshots 50 a 51): 1767728868
+[DBA] Planes cargados desde AWR como línea base aceptada: 1
+[DBA]
+[DBA] PL/SQL procedure successfully completed.
+[DBA]
+[DBA] SYS> SELECT plan_name, enabled, accepted, fixed, origin FROM dba_sql_plan_baselines WHERE sql_text LIKE 'SELECT /* t6_c18_pendientes */%';
+[DBA]
+[DBA] PLAN_NAME                        ENA ACC FIX ORIGIN
+[DBA] -------------------------------- --- --- --- --------------------------
+[DBA] SQL_PLAN_0a27u7nan424ba00b9863   YES YES NO  MANUAL-LOAD-FROM-AWR
+[DBA]
+[DBA] 1 row selected.
+[DBA]
+[DBA] SYS> EXIT
+
+==================== 2 · El mismo informe, con las estadísticas del martes (sin histograma) ====================
+CON_SPM      plan 1767728868  248 lecturas/ejecución  7.9 ms  línea base: SQL_PLAN_0a27u7nan424ba00b9863
+[DBA]
+[DBA] SYS> ALTER SESSION SET CONTAINER = FREEPDB1;
+[DBA]
+[DBA] Session altered.
+[DBA]
+[DBA] SYS> SET SERVEROUTPUT OFF LINESIZE 160
+[DBA] SYS> SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY_CURSOR(
+[DBA]   2    (SELECT sql_id FROM v$sql WHERE sql_text LIKE 'SELECT /* t6_c18_pendientes */%' AND sql_plan_baseline IS NOT NULL AND ROWNUM = 1),
+[DBA]   3    (SELECT MAX(child_number) FROM v$sql WHERE sql_text LIKE 'SELECT /* t6_c18_pendientes */%' AND sql_plan_baseline IS NOT NULL),
+[DBA]   4    'BASIC +ROWS +NOTE'));
+[DBA]
+[DBA] PLAN_TABLE_OUTPUT
+[DBA] ------------------------------------------------------------------------------------------------------------------------------------------------------
+[DBA] EXPLAINED SQL STATEMENT:
+[DBA] ------------------------
+[DBA] SELECT /* t6_c18_pendientes */ COUNT(*), SUM(importe),
+[DBA] MAX(fecha_pedido) FROM t6.pedido WHERE estado = 'P'
+[DBA]
+[DBA] Plan hash value: 1767728868
+[DBA]
+[DBA] -------------------------------------------------------------------------
+[DBA] | Id  | Operation                            | Name             | Rows  |
+[DBA] -------------------------------------------------------------------------
+[DBA] |   0 | SELECT STATEMENT                     |                  |       |
+[DBA] |   1 |  SORT AGGREGATE                      |                  |     1 |
+[DBA] |   2 |   TABLE ACCESS BY INDEX ROWID BATCHED| PEDIDO           |   250K|
+[DBA] |   3 |    INDEX RANGE SCAN                  | IX_T6_PED_ESTADO |   250K|
+[DBA] -------------------------------------------------------------------------
+[DBA]
+[DBA] Note
+[DBA] -----
+[DBA]    - SQL plan baseline SQL_PLAN_0a27u7nan424ba00b9863 used for this statement
+[DBA]
+[DBA] 20 rows selected.
+[DBA]
+[DBA] SYS> EXIT
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T152210Z_C18_solucionar.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación del script y de sus resultados.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7. Caso C18: Solucionar.
+
+- **Propósito (para qué lo necesitaba):** Comprender la recuperación de un plan eficiente desde AWR mediante SQL Plan Management, interpretar los atributos de una SQL Plan Baseline, cuantificar la mejora obtenida y distinguir la recuperación del plan de la corrección de las estadísticas.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Se ha recuperado el plan eficiente del lunes desde las instantáneas AWR 50 y 51 mediante DBMS_SPM.LOAD_PLANS_FROM_AWR. La línea base creada está habilitada y aceptada, pero no es fija. Ha sido comprobado mediante DBMS_XPLAN que Oracle utiliza nuevamente el plan 1767728868 y el índice IX_T6_PED_ESTADO. Las lecturas lógicas por ejecución han disminuido de 5.227 a 248, lo que supone una reducción del 95,26 %. Sin embargo, la cardinalidad estimada sigue siendo de 250.000 registros porque no se ha restaurado el histograma. SPM permite mitigar la regresión mientras queda pendiente corregir la causa estadística original.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias relacionadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T151542Z_C18_provocar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151650Z_C18_entender.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151905Z_C18_diagnosticar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T152210Z_C18_solucionar.txt
+
+## Entrada 50 — C18: Validar la recuperación mediante SPM
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C18 validar
+== Caso C18 ★ · El plan bueno no se pierde: SQL Plan Management
+>> 6.5/C18_spm/validar.sql  ->  salidas/C18_validar.txt
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO OFF FEEDBACK OFF
+
+RESULTADO
+--------------------------------------------------------------------------------------------------------------
+OK    Hay una línea base ACEPTADA y ACTIVA para el informe
+OK    El informe de la aplicación se ejecuta con la línea base
+OK    Y eso SIN tocar las estadísticas del martes (ESTADO sigue sin histograma: NONE)
+OK    Lecturas por ejecución con SPM: 248 frente a 5227 del plan del martes
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T152620Z_C18_validar.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación y cálculo de las mejoras experimentales.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7. Caso C18: Validar.
+
+- **Propósito (para qué lo necesitaba):** Interpretar las cuatro validaciones oficiales, comprobar la utilización efectiva de la SQL Plan Baseline, cuantificar la recuperación del rendimiento y distinguir la mitigación de la regresión de la corrección de su causa estadística.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Se ha comprobado que las cuatro validaciones oficiales han resultado satisfactorias. La SQL Plan Baseline está aceptada y habilitada, y el informe la utiliza efectivamente. Las lecturas lógicas por ejecución han disminuido de 5.227 a 248, lo que supone una reducción del 95,26 %, sin modificar las estadísticas del martes. También he podido verificar que el histograma de ESTADO continúa ausente, por lo que SPM ha permitido mitigar la regresión sin corregir todavía su causa estadística.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias relacionadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T151542Z_C18_provocar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151905Z_C18_diagnosticar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T152210Z_C18_solucionar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T152620Z_C18_validar.txt
+
+## Entrada 51 — C18: Observar y evolución de planes mediante SPM
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ caso C18 observar
+== Caso C18 ★ · El plan bueno no se pierde: SQL Plan Management
+>> 6.5/C18_spm/observar.sql  ->  salidas/C18_observar.txt
+
+SYS@FREE> ALTER SESSION SET CONTAINER = FREEPDB1;
+
+Session altered.
+
+SYS@FREE> SET ECHO OFF
+== El optimizador quería el recorrido completo: lo guarda en la historia del plan, NO aceptado ==
+
+PLAN_NAME                        ENA ACC ORIGIN
+-------------------------------- --- --- --------------------------
+SQL_PLAN_0a27u7nan424ba00b9863   YES YES MANUAL-LOAD-FROM-AWR
+SQL_PLAN_0a27u7nan424b95a18d93   YES NO  AUTO-CAPTURE
+
+2 rows selected.
+
+== Evolución: Oracle ejecuta los dos planes, los compara y acepta el nuevo SOLO si es mejor ==
+
+PL/SQL procedure successfully completed.
+
+GENERAL INFORMATION SECTION
+---------------------------------------------------------------------------------------------
+
+ Task Information:
+ ---------------------------------------------
+ Task Name            : TASK_203
+ Task Owner           : SYS
+ Execution Name       : EXEC_184
+ Execution Type       : SPM EVOLVE
+ Scope                : COMPREHENSIVE
+ Status               : COMPLETED
+ Started              : 12/13/2026 15:28:08
+ Finished             : 12/13/2026 15:28:08
+ Last Updated         : 12/13/2026 15:28:08
+ Global Time Limit    : 2147483646
+ Per-Plan Time Limit  : UNUSED
+ Number of Errors     : 0
+---------------------------------------------------------------------------------------------
+
+DETAILS SECTION
+---------------------------------------------------------------------------------------------
+ Object ID          : 2
+ Test Plan Name     : SQL_PLAN_0a27u7nan424b95a18d93
+ Base Plan Name     : SQL_PLAN_0a27u7nan424ba00b9863
+ SQL Handle         : SQL_0508fa3d1542088b
+ Parsing Schema     : T6_APP
+ Test Plan Creator  : T6_APP
+ SQL Text           : SELECT /* t6_c18_pendientes */ COUNT(*), SUM(importe),
+                    MAX(fecha_pedido) FROM t6.pedido WHERE estado = 'P'
+
+FINDINGS SECTION
+---------------------------------------------------------------------------------------------
+
+Findings (1):
+-----------------------------
+ 1. The plan was verified in 0.14000 seconds. It failed the benefit criterion
+    because its verified performance was 0.12952 times worse than that of the
+    baseline plan.
+
+---------------------------------------------------------------------------------------------
+
+1 row selected.
+
+PLAN_NAME                        ENA ACC ORIGIN
+-------------------------------- --- --- --------------------------
+SQL_PLAN_0a27u7nan424ba00b9863   YES YES MANUAL-LOAD-FROM-AWR
+SQL_PLAN_0a27u7nan424b95a18d93   YES NO  AUTO-CAPTURE
+
+2 rows selected.
+
+== Lo que debes retener ==
+1. SPM no adivina el mejor plan: protege el plan PROBADO. Un plan nuevo entra como no aceptado y espera su evolución.
+2. Fuentes de planes: caché de cursores (t6 spm cargar SQL_ID), AWR (LOAD_PLANS_FROM_AWR) o un SQL Tuning Set.
+3. La sentencia la debe analizar la cuenta de la aplicación: con SYS la evolución falla (ORA-16963).
+4. La causa sigue ahí (las preferencias SIZE 1): SPM da tiempo, pero el DBA arregla también las estadísticas (C13, RB-2).
+5. Variante de examen: «el plan cambió tras un parche»: DBA_HIST_SQLSTAT por PLAN_HASH_VALUE y SPM (playbook PB-3).
+   evidencia: docs/bitacora/lab7/evidencia/casos/20261213T152808Z_C18_observar.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica. Consulta pedagógica de interpretación.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte F del Laboratorio 7. Caso C18: Observar.
+
+- **Propósito (para qué lo necesitaba):** Comprender el proceso de evolución de planes, interpretar los resultados de la tarea SPM EVOLVE, diferenciar un plan capturado de un plan aceptado, comprender la importancia del esquema de análisis de la aplicación y determinar las actuaciones preventivas pendientes tras mitigar la regresión.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Se ha comprobado que SPM conserva dos planes para la misma sentencia, aunque solamente el plan eficiente del lunes está aceptado. La tarea de evolución TASK_203 ha finalizado correctamente y sin errores, utilizando T6_APP como esquema de análisis. El plan candidato se ha evaluado en 0,14 segundos y no ha superado el criterio de beneficio, por lo que permanece sin aceptar. La intervención protege el plan probado frente a regresiones, aunque sigue pendiente corregir la preferencia de recogida de estadísticas que provocó la desaparición del histograma.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** No aplica a la ejecución de código recibido de IA. Evidencias del laboratorio consultadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T151542Z_C18_provocar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151650Z_C18_entender.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151905Z_C18_diagnosticar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T152210Z_C18_solucionar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T152620Z_C18_validar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T152808Z_C18_observar.txt
