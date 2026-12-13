@@ -1,0 +1,25 @@
+== EVIDENCIA alumno=E021 hora=2026-12-13T17:36:01Z origen=C08-recuperacion-historica
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-13T11:26:10 scn=4854564
+== C08: recuperacion posterior de informacion historica ==
+No se modifican las estadisticas ni se reproduce la ejecucion original.
+
+Session altered.
+
+
+CON_NAME
+------------------------------
+FREEPDB1
+== Disponibilidad de los cursores originales ==
+
+no rows selected
+
+== Disponibilidad de los planes en AWR_PDB ==
+
+no rows selected
+
+== Estadisticas extendidas actuales ==
+
+EXTENSION_NAME			    EXTENSION
+----------------------------------- ----------------------------------------
+SYS_STUBJHRJ63BYYQ61EBQAQU2TM_	    ("CIUDAD","COMUNIDAD")
+

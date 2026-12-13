@@ -1,0 +1,16 @@
+== EVIDENCIA alumno=E021 hora=2026-12-13T17:33:58Z origen=INC-606-comprobacion-posterior
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-13T11:26:10 scn=4854400
+== INC-606: comprobacion posterior del arreglo ==
+Esta comprobacion no reproduce la ejecucion original.
+
+Session altered.
+
+
+CON_NAME
+------------------------------
+FREEPDB1
+
+OWNER	   INDEX_NAME			  STATUS       VISIBILITY
+---------- ------------------------------ ------------ ------------
+T6	   IX_T6_PED_CP 		  VALID        VISIBLE
+

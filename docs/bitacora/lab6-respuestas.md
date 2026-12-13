@@ -42,7 +42,7 @@ Se encontraron 4 registros 'ORA-00800 [Set Priority Failed]', dos por cada arran
 
 El PFILE inicial no contiene una asignación explícita de 'db_files', mientras que sí fija 'processes=200'. RESET restaura la ausencia de configuración explícita de db_files. Si se hubiera cambiado processes, la restauración correcta sería volver a fijar 200, no eliminar la configuración. Ejemplo hipotético, no ejecutado: 'ALTER SYSTEM SET processes = 200 SCOPE = SPFILE;'.
 
-**Evidencias:** [PFILE desde SPFILE](lab6/evidencia/config/20261203T140922Z_02-init_desde_spfile.ora) · [Experimento SCOPE](lab6/evidencia/script/20261203T140130Z_02-parametros.script.log).
+**Evidencias:** [PFILE desde SPFILE](https://github.com/jcsudolp/oracle-database-lab/blob/lab6-final/docs/bitacora/lab6/evidencia/config/20261203T140922Z_02-init_desde_spfile.ora) · [Experimento SCOPE](lab6/evidencia/script/20261203T140130Z_02-parametros.script.log).
 
 #### 5. Tras el reinicio sin estado guardado, ¿qué error obtuvo C##OPS_RO y por qué la instancia decía «Database opened»?
 
@@ -427,7 +427,7 @@ Las acciones son A y C.** Primero se abre y después se guarda el estado. DISCAR
 
 **La sentencia es la B.** FROM MEMORY recoge la configuración efectiva en memoria. Se obtuvieron 125 líneas desde memoria y 34 desde SPFILE; son las cifras de los archivos de esta ejecución.
 
-**Parte C.** [PFILE desde memoria](lab6/evidencia/config/20261203T140922Z_02-init_desde_memoria.ora) · [PFILE desde SPFILE](lab6/evidencia/config/20261203T140922Z_02-init_desde_spfile.ora).
+**Parte C.** [PFILE desde memoria](https://github.com/jcsudolp/oracle-database-lab/blob/lab6-final/docs/bitacora/lab6/evidencia/config/20261203T140922Z_02-init_desde_memoria.ora) · [PFILE desde SPFILE](https://github.com/jcsudolp/oracle-database-lab/blob/lab6-final/docs/bitacora/lab6/evidencia/config/20261203T140922Z_02-init_desde_spfile.ora).
 
 ### S4. Una PDB está abierta en READ ONLY. ¿Qué dos sentencias la dejan en READ WRITE? (Elige dos.)
 

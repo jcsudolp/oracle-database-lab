@@ -1,3 +1,6 @@
 *.sh     text eol=lf
 *.sql    text eol=lf
 *.md     text eol=lf
+
+# Preserve original C08 evidence bytes and SHA-256
+docs/bitacora/lab7/evidencia/casos/C08_diagnostico_complementario_20261213.txt -text

@@ -1,0 +1,12 @@
+== EVIDENCIA alumno=E021 hora=2026-12-13T15:56:21Z origen=t6/top
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-13T11:26:10 scn=4841489
+== Top 5 sentencias por gets (filtro: inc607) ==
+
+SQL_ID         PLAN_HASH       EJEC SEG_TOTAL    MS_EJEC  GETS_EJEC FILAS_EJEC TEXTO
+------------- ---------- ---------- --------- ---------- ---------- ---------- ------------------------------------------
+1d7bj2bmw7j1c 2571571058          3       0.1       28.1       5982          1 SELECT /* t6_inc607_historial */ COUNT(*),
+9n40brmn38yn4 1393464357          1       0.0       32.4       1820          1 SELECT sql_handle, plan_name, enabled, acc
+73pva9us05mtq 2074120404          1       0.1       68.7        457          1 SELECT CASE WHEN COUNT(*) > 0 THEN 'OK ' E
+b2fx4fz2phr0p 2766673618          1       0.0        4.1         83          1 SELECT CASE WHEN COUNT(*) = 0 THEN 'OK ' E
+3actj6522jztx 1001747286          1       0.0        6.5         10          1 SELECT CASE WHEN MIN(buffer_gets / executi
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.

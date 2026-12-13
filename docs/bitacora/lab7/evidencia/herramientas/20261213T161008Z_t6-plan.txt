@@ -1,0 +1,47 @@
+== EVIDENCIA alumno=E021 hora=2026-12-13T16:10:08Z origen=t6/plan
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-13T11:26:10 scn=4843563
+== 1 · Hijos del cursor 1d7bj2bmw7j1c ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 2571571058          3       23.1       6117 Y    N
+SQL_PLAN_6jv11k80dz3z995a18d93
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  1d7bj2bmw7j1c, child number 0
+-------------------------------------
+SELECT /* t6_inc607_historial */ COUNT(*), SUM(p.importe) FROM
+t6.pedido p WHERE p.id_cliente = :c
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------
+| Id  | Operation          | Name   | E-Rows | Cost (%CPU)|
+-----------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |        |  1445 (100)|
+|   1 |  SORT AGGREGATE    |        |      1 |            |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |     10 |  1445   (1)|
+-----------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (NUMBER): 3037
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("P"."ID_CLIENTE"=:C)
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+
+   SNAP_ID  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC
+---------- ---------- ---------- ---------- ----------
+        52 2571571058          3       28.1       5982
+        47 2571571058          3       28.1       5982
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.

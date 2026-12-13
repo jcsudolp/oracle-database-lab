@@ -1,0 +1,171 @@
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> PROMPT == INC-610 - E021 - Diagnostico del optimizador ==
+== INC-610 - E021 - Diagnostico del optimizador ==
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> SHOW USER
+USER is "SYS"
+17:05:29 E021 SYS@FREE> SHOW CON_NAME
+
+CON_NAME                                                                                                                                                                                                                    
+------------------------------                                                                                                                                                                                              
+FREEPDB1                                                                                                                                                                                                                    
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> SELECT SYSTIMESTAMP AS momento FROM dual;
+
+MOMENTO                                                                                                                                                                                                                     
+---------------------------------------------------------------------------                                                                                                                                                 
+13-DEC-26 05.05.29.701113 PM +00:00                                                                                                                                                                                         
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> SELECT dbid, name FROM v$database;
+
+      DBID NAME                                                                                                                                                                                                             
+---------- ----------------------------------------                                                                                                                                                                         
+1509902213 FREE                                                                                                                                                                                                             
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> PROMPT == Configuracion actual de la PDB ==
+== Configuracion actual de la PDB ==
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> SELECT name,
+17:05:29   2         value,
+17:05:29   3         default_value,
+17:05:29   4         isdefault,
+17:05:29   5         ispdb_modifiable,
+17:05:29   6         issys_modifiable
+17:05:29   7  FROM v$system_parameter
+17:05:29   8  WHERE name = 'optimizer_index_cost_adj';
+
+NAME                                     VALUE                               DEFAULT_VALUE                       ISDEFAULT  ISPDB_MODIFIABLE  ISSYS_MODIFIABLE                                                              
+---------------------------------------- ----------------------------------- ----------------------------------- ---------- ----------------- -----------------                                                             
+optimizer_index_cost_adj                 4700                                100                                 TRUE       TRUE              IMMEDIATE                                                                     
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> PROMPT == Configuracion persistente ==
+== Configuracion persistente ==
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> SELECT sid, name, value, isspecified, con_id
+17:05:29   2  FROM v$spparameter
+17:05:29   3  WHERE name = 'optimizer_index_cost_adj';
+
+SID                                                                              NAME                                     VALUE                               ISSPEC     CON_ID                                             
+-------------------------------------------------------------------------------- ---------------------------------------- ----------------------------------- ------ ----------                                             
+*                                                                                optimizer_index_cost_adj                 4700                                TRUE            3                                             
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> PROMPT == Plan real con OUTLINE ==
+== Plan real con OUTLINE ==
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> SELECT plan_table_output
+17:05:29   2  FROM TABLE(
+17:05:29   3      DBMS_XPLAN.DISPLAY_CURSOR(
+17:05:29   4          '53mx77snb43uw',
+17:05:29   5          0,
+17:05:29   6          'TYPICAL +PREDICATE +OUTLINE +PEEKED_BINDS'
+17:05:29   7      )
+17:05:29   8  );
+
+PLAN_TABLE_OUTPUT                                                                                                                                                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID: 53mx77snb43uw, child number: 0 cannot be found                                                                                                                                                                      
+                                                                                                                                                                                                                            
+
+2 rows selected.
+
+17:05:29 E021 SYS@FREE> 
+17:05:29 E021 SYS@FREE> SPOOL OFF
+17:09:11 E021 SYS@FREE> 
+17:09:11 E021 SYS@FREE> PROMPT == Recuperacion complementaria del OUTLINE ==
+== Recuperacion complementaria del OUTLINE ==
+17:09:11 E021 SYS@FREE> 
+17:09:11 E021 SYS@FREE> SELECT SYSTIMESTAMP AS momento FROM dual;
+
+MOMENTO                                                                                                                                                                                                                     
+---------------------------------------------------------------------------                                                                                                                                                 
+13-DEC-26 05.09.11.821288 PM +00:00                                                                                                                                                                                         
+
+1 row selected.
+
+17:09:11 E021 SYS@FREE> 
+17:09:11 E021 SYS@FREE> SELECT sql_id, child_number, plan_hash_value
+17:09:11   2  FROM v$sql
+17:09:11   3  WHERE sql_id = '53mx77snb43uw';
+
+SQL_ID        CHILD_NUMBER PLAN_HASH_VALUE                                                                                                                                                                                  
+------------- ------------ ---------------                                                                                                                                                                                  
+53mx77snb43uw            0      2571571058                                                                                                                                                                                  
+
+1 row selected.
+
+17:09:11 E021 SYS@FREE> 
+17:09:11 E021 SYS@FREE> SELECT plan_table_output
+17:09:11   2  FROM TABLE(
+17:09:11   3      DBMS_XPLAN.DISPLAY_CURSOR(
+17:09:11   4          '53mx77snb43uw',
+17:09:11   5          NULL,
+17:09:11   6          'TYPICAL +PREDICATE +OUTLINE +PEEKED_BINDS'
+17:09:11   7      )
+17:09:11   8  );
+
+PLAN_TABLE_OUTPUT                                                                                                                                                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  53mx77snb43uw, child number 0                                                                                                                                                                                       
+-------------------------------------                                                                                                                                                                                       
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE                                                                                                                                                          
+CODIGO_POSTAL = :B1                                                                                                                                                                                                         
+                                                                                                                                                                                                                            
+Plan hash value: 2571571058                                                                                                                                                                                                 
+                                                                                                                                                                                                                            
+-----------------------------------------------------------------------------                                                                                                                                               
+| Id  | Operation          | Name   | Rows  | Bytes | Cost (%CPU)| Time     |                                                                                                                                               
+-----------------------------------------------------------------------------                                                                                                                                               
+|   0 | SELECT STATEMENT   |        |       |       |  1447 (100)|          |                                                                                                                                               
+|   1 |  SORT AGGREGATE    |        |     1 |    11 |            |          |                                                                                                                                               
+|*  2 |   TABLE ACCESS FULL| PEDIDO |    91 |  1001 |  1447   (1)| 00:00:01 |                                                                                                                                               
+-----------------------------------------------------------------------------                                                                                                                                               
+                                                                                                                                                                                                                            
+Outline Data                                                                                                                                                                                                                
+-------------                                                                                                                                                                                                               
+                                                                                                                                                                                                                            
+  /*+                                                                                                                                                                                                                       
+      BEGIN_OUTLINE_DATA                                                                                                                                                                                                    
+      IGNORE_OPTIM_EMBEDDED_HINTS                                                                                                                                                                                           
+      OPTIMIZER_FEATURES_ENABLE('23.1.0')                                                                                                                                                                                   
+      DB_VERSION('23.1.0')                                                                                                                                                                                                  
+      OPT_PARAM('optimizer_index_cost_adj' 4700)                                                                                                                                                                            
+      ALL_ROWS                                                                                                                                                                                                              
+      OUTLINE_LEAF(@"SEL$1")                                                                                                                                                                                                
+      FULL(@"SEL$1" "PEDIDO"@"SEL$1")                                                                                                                                                                                       
+      END_OUTLINE_DATA                                                                                                                                                                                                      
+  */                                                                                                                                                                                                                        
+                                                                                                                                                                                                                            
+Peeked Binds (identified by position):                                                                                                                                                                                      
+--------------------------------------                                                                                                                                                                                      
+                                                                                                                                                                                                                            
+   1 - :B1 (VARCHAR2(30), CSID=873): '30038'                                                                                                                                                                                
+                                                                                                                                                                                                                            
+Predicate Information (identified by operation id):                                                                                                                                                                         
+---------------------------------------------------                                                                                                                                                                         
+                                                                                                                                                                                                                            
+   2 - filter("CODIGO_POSTAL"=:B1)                                                                                                                                                                                          
+                                                                                                                                                                                                                            
+Hint Report (identified by operation id / Query Block Name / Object Alias):                                                                                                                                                 
+Total hints for statement: 1 (E - Syntax error (1))                                                                                                                                                                         
+---------------------------------------------------------------------------                                                                                                                                                 
+                                                                                                                                                                                                                            
+   1 -  SEL$1                                                                                                                                                                                                               
+         E -  t6_cp_v2                                                                                                                                                                                                      
+                                                                                                                                                                                                                            
+
+47 rows selected.
+
+17:09:11 E021 SYS@FREE> 
+17:09:11 E021 SYS@FREE> SPOOL OFF
