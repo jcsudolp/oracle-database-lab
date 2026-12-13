@@ -20,11 +20,11 @@ CÓMO SE RELLENA (léelo y borra este comentario si quieres; el script de evalua
 
 ## Entrada 1
 - **Herramienta:** ChatGPT 
-- **Prompt (literal, copiado tal cual):** ``` Explícame el paso a paso, como en anteriores laboratorios, de manera pedagógi>```
+- **Prompt (literal, copiado tal cual):** ``` Explícame el paso a paso, como en anteriores laboratorios, de manera pedagógica```
 - **Código recibido (el fragmento, o la ruta del archivo donde está)** No aplica
 - **Dónde lo usé (parte, script o pregunta):** Parte A del Laboratorio 7
 - **Propósito (para qué lo necesitaba):** Comprender y verificar las operaciones de preparación.
-- **Qué hace (con mis palabras; línea a línea si es SQL corto):** 
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Me ayuda a comprender la finalidad de cada una de las operaciones necesarias para preparar el entorno de trabajo, identificar mi instalación de Oracle y comprobar su correcto funcionamiento. Asimismo, me ha permitido entender la importancia de realizar una copia de seguridad inicial y verificar el estado de la base de datos antes de comenzar los casos de optimización del rendimiento.
 - **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):** Los archivos correspondientes a las operaciones ejecutadas.
 Evidencias relacionadas:
 

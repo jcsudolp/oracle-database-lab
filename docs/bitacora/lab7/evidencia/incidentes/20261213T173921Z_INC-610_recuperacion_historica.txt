@@ -1,0 +1,25 @@
+== EVIDENCIA alumno=E021 hora=2026-12-13T17:39:22Z origen=INC-610-recuperacion-historica
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-13T11:26:10 scn=4854750
+== INC-610: consulta posterior de informacion historica ==
+No se reproduce la averia ni se modifica el optimizador.
+
+Session altered.
+
+
+CON_NAME
+------------------------------
+FREEPDB1
+== Cursores disponibles actualmente ==
+
+no rows selected
+
+== Planes historicos disponibles en AWR_PDB ==
+
+      DBID SQL_ID	 PLAN_HASH_VALUE
+---------- ------------- ---------------
+3457782515 53mx77snb43uw      2982358210
+
+== Recuperacion del plan problematico ==
+
+no rows selected
+

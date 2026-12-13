@@ -1,0 +1,29 @@
+== EVIDENCIA alumno=E021 hora=2026-12-13T17:35:15Z origen=INC-610-comprobacion-posterior
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-13T11:26:10 scn=4854440
+== INC-610: comprobacion posterior del arreglo ==
+Esta comprobacion no reproduce la ejecucion original.
+
+Session altered.
+
+
+CON_NAME
+------------------------------
+FREEPDB1
+== Valor efectivo del parametro ==
+
+NAME				    VALUE	    DEFAULT_VALUE   ISDEFAULT  ISPDB_MODIFIABLE
+----------------------------------- --------------- --------------- ---------- ------------------
+optimizer_index_cost_adj	    100 	    100 	    TRUE       TRUE
+
+== Configuracion persistente del parametro ==
+
+SID	   NAME 			       VALUE	       ISSPECIFIED	CON_ID
+---------- ----------------------------------- --------------- ------------ ----------
+*	   optimizer_index_cost_adj			       FALSE		     3
+
+== Estado actual del indice de codigo postal ==
+
+OWNER	   INDEX_NAME			  STATUS       VISIBILITY
+---------- ------------------------------ ------------ ------------
+T6	   IX_T6_PED_CP 		  VALID        VISIBLE
+

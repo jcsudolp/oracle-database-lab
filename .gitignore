@@ -1,4 +1,17 @@
+# Configuracion local
 config/.env
+
+# Copias de seguridad
 backups/
-backups/
+
+# Salidas temporales del laboratorio
 scripts/t6/salidas/
+
+# Archivos de Oracle excluidos del repositorio
+*.ora
+*.dbf
+*.ctl
+*.arc
+*.bkp
+*.trc
+*.prf

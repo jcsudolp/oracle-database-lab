@@ -1,0 +1,24 @@
+== EVIDENCIA alumno=E021 hora=2026-12-13T17:34:36Z origen=INC-607-comprobacion-posterior
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-13T11:26:10 scn=4854423
+== INC-607: comprobacion posterior del arreglo ==
+Esta comprobacion no reproduce la ejecucion original.
+
+Session altered.
+
+
+CON_NAME
+------------------------------
+FREEPDB1
+== Estado actual de las baselines ==
+
+SQL_HANDLE		  PLAN_NAME			      ENABLED  ACCEPTED FIXED  ORIGIN
+------------------------- ----------------------------------- -------- -------- ------ -----------------------------------
+SQL_68ec219200df8fe9	  SQL_PLAN_6jv11k80dz3z995a18d93      NO       YES	YES    MANUAL-LOAD-FROM-CURSOR-CACHE
+SQL_68ec219200df8fe9	  SQL_PLAN_6jv11k80dz3z999fe06a2      YES      NO	NO     AUTO-CAPTURE
+
+== Estado del indice de clientes ==
+
+OWNER	   INDEX_NAME			  STATUS       VISIBILITY
+---------- ------------------------------ ------------ ------------
+T6	   IX_T6_PED_CLIENTE		  VALID        VISIBLE
+
