@@ -1,0 +1,83 @@
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> PROMPT == INC-607 - E021 - Arreglo minimo mediante SPM ==
+== INC-607 - E021 - Arreglo minimo mediante SPM ==
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> SHOW USER
+USER is "SYS"
+16:13:00 E021 SYS@FREE> SHOW CON_NAME
+
+CON_NAME                                                                                                                                                                                                
+------------------------------                                                                                                                                                                          
+FREEPDB1                                                                                                                                                                                                
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> SELECT SYSTIMESTAMP AS momento FROM dual;
+
+MOMENTO                                                                                                                                                                                                 
+---------------------------------------------------------------------------                                                                                                                             
+13-DEC-26 04.13.00.670695 PM +00:00                                                                                                                                                                     
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> SELECT dbid, name FROM v$database;
+
+      DBID NAME                                                                                                                                                                                         
+---------- ---------                                                                                                                                                                                    
+1509902213 FREE                                                                                                                                                                                         
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> COLUMN sql_handle FORMAT A25
+16:13:00 E021 SYS@FREE> COLUMN plan_name FORMAT A35
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> PROMPT == Estado anterior de la linea base ==
+== Estado anterior de la linea base ==
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> SELECT sql_handle, plan_name, enabled, accepted, fixed
+16:13:00   2  FROM dba_sql_plan_baselines
+16:13:00   3  WHERE sql_handle = 'SQL_68ec219200df8fe9';
+
+SQL_HANDLE                PLAN_NAME                           ENA ACC FIX                                                                                                                               
+------------------------- ----------------------------------- --- --- ---                                                                                                                               
+SQL_68ec219200df8fe9      SQL_PLAN_6jv11k80dz3z995a18d93      YES YES YES                                                                                                                               
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> PROMPT == Deshabilitar exclusivamente el plan problematico ==
+== Deshabilitar exclusivamente el plan problematico ==
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> DECLARE
+16:13:00   2      n PLS_INTEGER;
+16:13:00   3  BEGIN
+16:13:00   4      n := DBMS_SPM.ALTER_SQL_PLAN_BASELINE(
+16:13:00   5          sql_handle      => 'SQL_68ec219200df8fe9',
+16:13:00   6          plan_name       => 'SQL_PLAN_6jv11k80dz3z995a18d93',
+16:13:00   7          attribute_name  => 'ENABLED',
+16:13:00   8          attribute_value => 'NO'
+16:13:00   9      );
+16:13:00  10  
+16:13:00  11      DBMS_OUTPUT.PUT_LINE('Planes modificados: ' || n);
+16:13:00  12  END;
+16:13:00  13  /
+Planes modificados: 1                                                                                                                                                                                   
+
+PL/SQL procedure successfully completed.
+
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> PROMPT == Estado posterior de la linea base ==
+== Estado posterior de la linea base ==
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> SELECT sql_handle, plan_name, enabled, accepted, fixed
+16:13:00   2  FROM dba_sql_plan_baselines
+16:13:00   3  WHERE sql_handle = 'SQL_68ec219200df8fe9';
+
+SQL_HANDLE                PLAN_NAME                           ENA ACC FIX                                                                                                                               
+------------------------- ----------------------------------- --- --- ---                                                                                                                               
+SQL_68ec219200df8fe9      SQL_PLAN_6jv11k80dz3z995a18d93      NO  YES YES                                                                                                                               
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE> 
+16:13:00 E021 SYS@FREE> SPOOL OFF

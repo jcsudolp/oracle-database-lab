@@ -1,0 +1,95 @@
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> PROMPT == INC-610 - E021 - Arreglo minimo del optimizador ==
+== INC-610 - E021 - Arreglo minimo del optimizador ==
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> SHOW USER
+USER is "SYS"
+17:12:13 E021 SYS@FREE> SHOW CON_NAME
+
+CON_NAME                                                                                                                                                                                                                    
+------------------------------                                                                                                                                                                                              
+FREEPDB1                                                                                                                                                                                                                    
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> SELECT SYSTIMESTAMP AS momento FROM dual;
+
+MOMENTO                                                                                                                                                                                                                     
+---------------------------------------------------------------------------                                                                                                                                                 
+13-DEC-26 05.12.13.486650 PM +00:00                                                                                                                                                                                         
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> SELECT dbid, name FROM v$database;
+
+      DBID NAME                                                                                                                                                                                                             
+---------- ----------------------------------------                                                                                                                                                                         
+1509902213 FREE                                                                                                                                                                                                             
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> PROMPT == Configuracion efectiva anterior ==
+== Configuracion efectiva anterior ==
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> SELECT name, value, default_value, isdefault
+17:12:13   2  FROM v$system_parameter
+17:12:13   3  WHERE name = 'optimizer_index_cost_adj';
+
+NAME                                     VALUE                               DEFAULT_VALUE                       ISDEFAULT                                                                                                  
+---------------------------------------- ----------------------------------- ----------------------------------- ----------                                                                                                 
+optimizer_index_cost_adj                 4700                                100                                 TRUE                                                                                                       
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> PROMPT == Configuracion persistente anterior ==
+== Configuracion persistente anterior ==
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> SELECT sid, name, value, isspecified, con_id
+17:12:13   2  FROM v$spparameter
+17:12:13   3  WHERE name = 'optimizer_index_cost_adj';
+
+SID                                                                              NAME                                     VALUE                               ISSPEC     CON_ID                                             
+-------------------------------------------------------------------------------- ---------------------------------------- ----------------------------------- ------ ----------                                             
+*                                                                                optimizer_index_cost_adj                 4700                                TRUE            3                                             
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> PROMPT == Restauracion de la herencia del parametro ==
+== Restauracion de la herencia del parametro ==
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> ALTER SYSTEM RESET optimizer_index_cost_adj SCOPE=BOTH;
+
+System altered.
+
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> PROMPT == Configuracion efectiva posterior ==
+== Configuracion efectiva posterior ==
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> SELECT name, value, default_value, isdefault
+17:12:13   2  FROM v$system_parameter
+17:12:13   3  WHERE name = 'optimizer_index_cost_adj';
+
+NAME                                     VALUE                               DEFAULT_VALUE                       ISDEFAULT                                                                                                  
+---------------------------------------- ----------------------------------- ----------------------------------- ----------                                                                                                 
+optimizer_index_cost_adj                 100                                 100                                 TRUE                                                                                                       
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> PROMPT == Configuracion persistente posterior ==
+== Configuracion persistente posterior ==
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> SELECT sid, name, value, isspecified, con_id
+17:12:13   2  FROM v$spparameter
+17:12:13   3  WHERE name = 'optimizer_index_cost_adj';
+
+SID                                                                              NAME                                     VALUE                               ISSPEC     CON_ID                                             
+-------------------------------------------------------------------------------- ---------------------------------------- ----------------------------------- ------ ----------                                             
+*                                                                                optimizer_index_cost_adj                                                     FALSE           3                                             
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 
+17:12:13 E021 SYS@FREE> SPOOL OFF

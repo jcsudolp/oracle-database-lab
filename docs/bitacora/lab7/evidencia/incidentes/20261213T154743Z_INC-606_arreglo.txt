@@ -1,0 +1,52 @@
+15:47:12 E021 SYS@FREE> 
+15:47:12 E021 SYS@FREE> PROMPT == INC-606 - E021 - Arreglo minimo ==
+== INC-606 - E021 - Arreglo minimo ==
+15:47:12 E021 SYS@FREE> 
+15:47:12 E021 SYS@FREE> SELECT SYSTIMESTAMP AS momento FROM dual;
+
+MOMENTO                                                                                                                                                                                                 
+---------------------------------------------------------------------------                                                                                                                             
+13-DEC-26 03.47.12.992079 PM +00:00                                                                                                                                                                     
+
+1 row selected.
+
+15:47:12 E021 SYS@FREE> 
+15:47:12 E021 SYS@FREE> SELECT dbid, name FROM v$database;
+
+      DBID NAME                                                                                                                                                                                         
+---------- ---------                                                                                                                                                                                    
+1509902213 FREE                                                                                                                                                                                         
+
+1 row selected.
+
+15:47:12 E021 SYS@FREE> 
+15:47:12 E021 SYS@FREE> SELECT index_name, status, visibility
+15:47:12   2  FROM dba_indexes
+15:47:12   3  WHERE owner = 'T6'
+15:47:12   4    AND index_name = 'IX_T6_PED_CP';
+
+INDEX_NAME                                                                                                                       STATUS   VISIBILIT                                                     
+-------------------------------------------------------------------------------------------------------------------------------- -------- ---------                                                     
+IX_T6_PED_CP                                                                                                                     VALID    INVISIBLE                                                     
+
+1 row selected.
+
+15:47:13 E021 SYS@FREE> 
+15:47:13 E021 SYS@FREE> ALTER INDEX T6.IX_T6_PED_CP VISIBLE;
+
+Index altered.
+
+15:47:13 E021 SYS@FREE> 
+15:47:13 E021 SYS@FREE> SELECT index_name, status, visibility
+15:47:13   2  FROM dba_indexes
+15:47:13   3  WHERE owner = 'T6'
+15:47:13   4    AND index_name = 'IX_T6_PED_CP';
+
+INDEX_NAME                                                                                                                       STATUS   VISIBILIT                                                     
+-------------------------------------------------------------------------------------------------------------------------------- -------- ---------                                                     
+IX_T6_PED_CP                                                                                                                     VALID    VISIBLE                                                       
+
+1 row selected.
+
+15:47:13 E021 SYS@FREE> 
+15:47:13 E021 SYS@FREE> SPOOL OFF

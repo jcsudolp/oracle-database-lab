@@ -4624,3 +4624,2729 @@ docs/bitacora/lab7/evidencia/casos/20261213T152210Z_C18_solucionar.txt
 docs/bitacora/lab7/evidencia/casos/20261213T152620Z_C18_validar.txt
 
 docs/bitacora/lab7/evidencia/casos/20261213T152808Z_C18_observar.txt
+
+## Entrada 52 — INC-606: Interpretación del ticket y diagnóstico inicial
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ incidente INC-606 romper
+incidente INC-606 pistas
+== INC-606 · romper · alumno E021 · semilla 21
+
+Session altered.
+
+Roto: la búsqueda por código postal (versión V2, la buena) ya no va como ayer.
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T153953Z_INC-606_romper.txt
+   Roto. Lee el ticket:  incidente INC-606 pistas
+# INC-606 · «La búsqueda por código postal va lenta y nadie ha desplegado nada»
+
+**Ticket (Atención al cliente, 11:30):** «La pantalla de pedidos por código postal vuelve a ir lenta, como en el INC-604.
+Desarrollo jura que sigue en producción la V2.»
+
+**La búsqueda:** `t6.app.buscar_cp_v2(:cp)` (marca `t6_cp_v2` en el SQL). Pruébala con la aplicación:
+`ESTUDIANTE` no importa aquí; basta con `caso C17 solucionar` o llamar a `buscar_cp_v2` desde T6_APP.
+
+**Por dónde empezar:** playbook **PB-2 · Una consulta va lenta** y runbook **RB-3 · Índices con red**.
+Herramientas: `t6 top 5 gets t6_cp`, `t6 plan SQL_ID`, `t6 indices PEDIDO`. Casos: **C07**, **C14**, **C17**.
+
+**Lo que se comprueba al verificar:** que el índice está utilizable y visible y que la V2 vuelve a usarlo.
+Anota en la bitácora qué estado encontraste (cambia según tu semilla) y con qué vista lo viste.
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+```bash
+t6 indices PEDIDO
+t6 top 5 gets t6_cp
+incidente INC-606 verificar
+```
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G del Laboratorio 7. Incidente personalizado INC-606. Alumno E021, semilla 21. Playbook PB-2. Runbook RB-3.
+
+- **Propósito (para qué lo necesitaba):** Interpretar el ticket del incidente, formular hipótesis sobre el estado del índice y seleccionar las herramientas necesarias para identificar la causa raíz antes de realizar modificaciones.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Interpretar el ticket de INC-606 y comprobar que la búsqueda afectada corresponde a la versión V2. Antes de modificar la base de datos, se deberá consultar el estado y la visibilidad de los índices de PEDIDO mediante t6 indices. Se empleará t6 top para identificar las sentencias relacionadas con la búsqueda por código postal y ejecutaré la verificación inicial para conocer qué condiciones no se cumplen. Con estas evidencias podré determinar el arreglo mínimo necesario.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencia inicial: docs/bitacora/lab7/evidencia/incidentes/20261213T153953Z_INC-606_romper.txt
+
+Evidencias históricas de referencia:
+
+docs/bitacora/lab7/evidencia/casos/20261213T150916Z_C17_validar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151154Z_C17_observar.txt
+
+Pendiente de incorporar las evidencias del diagnóstico.
+
+## Entrada 53 — INC-606: Identificación de la causa raíz
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ t6 indices PEDIDO
+t6 top 5 gets t6_cp
+incidente INC-606 verificar
+== 1 · Índices de T6.PEDIDO ==
+
+INDEX_NAME           COLUMNAS                       STATUS     VISIBLE   LEAF_BLOCKS DISTINCT_KEYS CLUSTERING_FACTOR CF PARECE
+-------------------- ------------------------------ ---------- --------- ----------- ------------- ----------------- ------------
+IX_T6_C14_PEND       ESTADO, CANAL, FECHA_PEDIDO    VALID      VISIBLE          3305       1000000             26665 INTERMEDIO
+IX_T6_PED_CLIENTE    ID_CLIENTE                     VALID      VISIBLE          2216        100816            999041 A FILAS
+IX_T6_PED_CP         CODIGO_POSTAL                  VALID      INVISIBLE        2370         11000            991398 A FILAS
+IX_T6_PED_ESTADO     ESTADO                         VALID      VISIBLE          1814             4             10065 A BLOQUES
+IX_T6_PED_FECHA      FECHA_PEDIDO                   VALID      VISIBLE          2653        999424              5220 A BLOQUES
+PK_T6_PEDIDO         ID_PEDIDO                      VALID      VISIBLE          2088       1000000              5220 A BLOQUES
+== 2 · Redundancia: índices cuyas columnas son el principio de otro índice ==
+
+REDUNDANTE           COLUMNAS                       CUBIERTO_POR
+-------------------- ------------------------------ --------------------
+IX_T6_PED_ESTADO     ESTADO                         IX_T6_C14_PEND
+== 3 · Uso registrado (DBA_INDEX_USAGE) ==
+
+INDEX_NAME              ACCESOS EJECUCIONES LAST_USED
+-------------------- ---------- ----------- -------------------
+IX_T6_PED_CP              34109       34111 2026-12-13 15:14:11
+PK_T6_PEDIDO               1785        1785 2026-12-12 16:28:05
+== 4 · Selectividad de cada columna (1/distintos) ==
+
+COLUMN_NAME      NUM_DISTINCT PCT_POR_VALOR HISTOGRAM
+---------------- ------------ ------------- ---------------
+ID_PEDIDO             1000000         .0001 NONE
+FECHA_PEDIDO           999424         .0001 NONE
+ID_CLIENTE             100816          .001 NONE
+IMPORTE                 49908          .002 NONE
+CODIGO_POSTAL           11000         .0091 NONE
+ESTADO                      4            25 NONE
+CANAL                       3       33.3333 NONE
+== Top 5 sentencias por gets (filtro: t6_cp) ==
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.
+== INC-606 · verificar · alumno E021 · semilla 21
+OK    Incidente INC-606 roto para E021 (semilla 21) el 2026-12-13 15:39 · modo de rotura INVISIBLE
+FALLO IX_T6_PED_CP: VALID y INVISIBLE
+FALLO La V2 de la aplicación vuelve a usar IX_T6_PED_CP
+FALLO Lecturas por búsqueda: 5296
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T154033Z_INC-606_verificar.txt
+!! Aún hay comprobaciones en FALLO: sigue el playbook
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+Diagnóstico complementario:
+
+```bash
+t6 top 5 gets t6_cp
+t6 plan 53mx77snb43uw
+ls -lt docs/bitacora/lab7/evidencia/herramientas/ | head -10
+```
+
+Arreglo mínimo propuesto, pendiente de ejecutar:
+
+```sql
+ALTER INDEX T6.IX_T6_PED_CP VISIBLE;
+```
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G del Laboratorio 7. Incidente INC-606. Alumno E021, semilla 21.
+
+- **Propósito (para qué lo necesitaba):** Interpretar el estado y la visibilidad del índice, identificar la causa raíz del incidente, cuantificar el trabajo lógico de la búsqueda defectuosa y elegir una intervención que no requiera reconstruir el índice ni modificar la aplicación.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Se ha identificado mediante la herramienta de índices que IX_T6_PED_CP está en estado VALID, pero tiene la propiedad INVISIBLE. La verificación inicial confirma que esta es la variante de avería correspondiente a mi semilla 21 y que la búsqueda realiza 5.296 lecturas lógicas. La solución propuesta consiste en cambiar exclusivamente la visibilidad del índice mediante ALTER INDEX, sin reconstruirlo ni modificar el código de la aplicación. Antes de ejecutar la reparación, intentaré recuperar el plan defectuoso para documentar el método de acceso utilizado.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias relacionadas:
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T153953Z_INC-606_romper.txt
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T154033Z_INC-606_verificar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T151154Z_C17_observar.txt
+
+Pendiente de incorporar las rutas de las herramientas de diagnóstico y de la ejecución del arreglo.
+
+
+## Entrada 54 — INC-606: Confirmación del diagnóstico y arreglo mínimo
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ t6 top 5 gets t6_cp
+t6 plan 53mx77snb43uw
+== Top 5 sentencias por gets (filtro: t6_cp) ==
+
+SQL_ID         PLAN_HASH       EJEC SEG_TOTAL    MS_EJEC  GETS_EJEC FILAS_EJEC TEXTO
+------------- ---------- ---------- --------- ---------- ---------- ---------- ------------------------------------------
+53mx77snb43uw 2571571058         20       0.4       19.3       5296          1 SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPOR
+9gs99b73q45h6  339219083          1       0.0       20.7        516          1 SELECT CASE WHEN COUNT(*) > 0 THEN 'OK ' E
+83td54pfwcqz1 1001747286          1       0.0        6.9         12          1 SELECT CASE WHEN MAX(buffer_gets / executi
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.
+== 1 · Hijos del cursor 53mx77snb43uw ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 2571571058         20       19.3       5296 Y    N
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  53mx77snb43uw, child number 0
+-------------------------------------
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------
+| Id  | Operation          | Name   | E-Rows | Cost (%CPU)|
+-----------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |        |  1447 (100)|
+|   1 |  SORT AGGREGATE    |        |      1 |            |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |     91 |  1447   (1)|
+-----------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (VARCHAR2(30), CSID=873): '30038'
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("CODIGO_POSTAL"=:B1)
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+
+   SNAP_ID  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC
+---------- ---------- ---------- ---------- ----------
+        49 2982358210      34151        0.3         93
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ ls -lt docs/bitacora/lab7/evidencia/herramientas/ | head -10
+total 60
+-rw-r--r-- 1 juan_carlos juan_carlos 2013 Dec 13 16:44 20261213T154454Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  862 Dec 13 16:44 20261213T154454Z_t6-top.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  288 Dec 13 16:40 20261213T154032Z_t6-top.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2303 Dec 13 16:40 20261213T154032Z_t6-indices.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  384 Dec 13 16:12 20261213T151205Z_t6-fra.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  658 Dec 13 16:11 20261213T151159Z_t6-base.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  658 Dec 13 16:09 20261213T150916Z_t6-base.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  384 Dec 13 16:07 20261213T150710Z_t6-fra.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  546 Dec 13 15:30 20261213T143008Z_t6-base.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+Comprobación de la sesión:
+
+```sql
+SHOW USER
+SHOW CON_NAME
+```
+
+Cambio de contenedor:
+
+```sql
+ALTER SESSION SET CONTAINER = FREEPDB1;
+```
+
+Registro y ejecución del arreglo:
+
+```sql
+SPOOL /tmp/E021_INC-606_arreglo.txt
+
+PROMPT == INC-606 - E021 - Arreglo minimo ==
+
+SELECT SYSTIMESTAMP AS momento FROM dual;
+
+SELECT dbid, name FROM v$database;
+
+SELECT index_name, status, visibility
+FROM dba_indexes
+WHERE owner = 'T6'
+  AND index_name = 'IX_T6_PED_CP';
+
+ALTER INDEX T6.IX_T6_PED_CP VISIBLE;
+
+SELECT index_name, status, visibility
+FROM dba_indexes
+WHERE owner = 'T6'
+  AND index_name = 'IX_T6_PED_CP';
+
+SPOOL OFF
+```
+
+Recuperación de la evidencia:
+
+```bash
+archivo="docs/bitacora/lab7/evidencia/incidentes/$(date -u +%Y%m%dT%H%M%SZ)_INC-606_arreglo.txt"
+
+docker cp oralab-26ai:/tmp/E021_INC-606_arreglo.txt "$archivo"
+
+chmod 644 "$archivo"
+
+echo "$archivo"
+cat "$archivo"
+sha256sum "$archivo"
+```
+
+Verificación posterior:
+
+```bash
+incidente INC-606 verificar
+t6 plan 53mx77snb43uw
+```
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G del Laboratorio 7. Incidente personalizado INC-606. Alumno E021, semilla 21. Playbook PB-2 — Una consulta va lenta.
+Runbook RB-3 — Índices con red.
+Terminal 1 para la recuperación de evidencias y la verificación. Terminal 2 para el arreglo SQL.
+
+- **Propósito (para qué lo necesitaba):** Confirmar la regresión del plan de ejecución, descartar una conversión implícita de tipos, recuperar la visibilidad del índice mediante una intervención mínima y conservar una evidencia de los comandos ejecutados.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Se ha podido recuperar el plan defectuoso de la versión V2 y se ha verificado que realiza un Full Table Scan, aunque la variable de enlace es VARCHAR2 y no existe conversión implícita sobre la columna CODIGO_POSTAL. Mediante AWR he localizado el plan eficiente anterior en la instantánea 49. La causa raíz es que IX_T6_PED_CP está en estado VALID, pero tiene la propiedad INVISIBLE.
+
+Se ha utilizado SPOOL para registrar la intervención, SYSTIMESTAMP para identificar el momento de ejecución y V$DATABASE para identificar la base de datos. La primera consulta a DBA_INDEXES permite comprobar el estado inicial del índice. Mediante ALTER INDEX he recuperado su visibilidad y, con la segunda consulta, he comprobado que permanece válido. Posteriormente he recuperado el archivo generado dentro del contenedor mediante docker cp, he establecido sus permisos y he calculado su SHA-256 para preservar su integridad.
+
+Finalmente, la verificación oficial confirma que la aplicación vuelve a utilizar el índice y que las lecturas disminuyen de 5.296 a 101 por ejecución, sin necesidad de reconstruir el índice ni modificar el código de la aplicación.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias del diagnóstico:
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T154032Z_t6-indices.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T154032Z_t6-top.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T154454Z_t6-top.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T154454Z_t6-plan.txt
+
+Evidencia de la generación del incidente: docs/bitacora/lab7/evidencia/incidentes/20261213T153953Z_INC-606_romper.txt
+
+Verificación anterior al arreglo: docs/bitacora/lab7/evidencia/incidentes/20261213T154033Z_INC-606_verificar.txt
+
+Evidencia manual de la intervención SQL: docs/bitacora/lab7/evidencia/incidentes/20261213T154743Z_INC-606_arreglo.txt
+
+SHA-256 de la evidencia manual: 4abca71e780ddb9023d07ef777302e4f1b4a9268d24a6cc93e5481d13bd6c0e2
+
+Verificación posterior al arreglo: docs/bitacora/lab7/evidencia/incidentes/20261213T154749Z_INC-606_verificar.txt
+
+Resultado de la intervención:
+
+- Índice antes: VALID e INVISIBLE.
+- Índice después: VALID y VISIBLE.
+- Plan anterior: 2571571058.
+- Plan recuperado: 2982358210.
+- Lecturas anteriores: 5296 por ejecución.
+- Lecturas posteriores: 101 por ejecución.
+- Tiempo medio anterior: 19,3 ms.
+- Tiempo medio posterior: 0,4 ms.
+- Verificación oficial: 4 OK, 0 FALLO.
+
+
+## Entrada 55 — INC-606: Verificación del arreglo y análisis de resultados
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+==================== PROMPT 1 ====================
+
+15:47:11 E021 SYS@FREE> SPOOL /tmp/E021_INC-606_arreglo.txt
+
+PROMPT == INC-606 - E021 - Arreglo minimo ==
+
+SELECT SYSTIMESTAMP AS momento FROM dual;
+
+SELECT dbid, name FROM v$database;
+
+SELECT index_name, status, visibility
+FROM dba_indexes
+WHERE owner = 'T6'
+  AND index_name = 'IX_T6_PED_CP';
+
+ALTER INDEX T6.IX_T6_PED_CP VISIBLE;
+
+SELECT index_name, status, visibility
+FROM dba_indexes
+WHERE owner = 'T6'
+  AND index_name = 'IX_T6_PED_CP';
+
+SPOOL OFF15:47:12 E021 SYS@FREE> 15:47:12 E021 SYS@FREE> == INC-606 - E021 - Arreglo minimo ==
+15:47:12 E021 SYS@FREE> 15:47:12 E021 SYS@FREE>
+MOMENTO
+---------------------------------------------------------------------------
+13-DEC-26 03.47.12.992079 PM +00:00
+
+1 row selected.
+
+15:47:12 E021 SYS@FREE> 15:47:12 E021 SYS@FREE>
+      DBID NAME
+---------- ---------
+1509902213 FREE
+
+1 row selected.
+
+15:47:12 E021 SYS@FREE> 15:47:12 E021 SYS@FREE> 15:47:12   2  15:47:12   3  15:47:12   4
+INDEX_NAME                                                                                            STATUS   VISIBILIT
+-------------------------------------------------------------------------------------------------------------------------------- -------- ---------
+IX_T6_PED_CP                                                                                          VALID     INVISIBLE
+
+1 row selected.
+
+15:47:13 E021 SYS@FREE> 15:47:13 E021 SYS@FREE>
+Index altered.
+
+15:47:13 E021 SYS@FREE> 15:47:13 E021 SYS@FREE> 15:47:13   2  15:47:13   3  15:47:13   4
+INDEX_NAME                                                                                            STATUS   VISIBILIT
+-------------------------------------------------------------------------------------------------------------------------------- -------- ---------
+IX_T6_PED_CP                                                                                          VALID     VISIBLE
+
+1 row selected.
+
+==================== PROMPT 2 ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ archivo="docs/bitacora/lab7/evidencia/incidentes/$(date -u +%Y%m%dT%H%M%SZ)_INC-606_arreglo.txt"
+
+docker cp oralab-26ai:/tmp/E021_INC-606_arreglo.txt "$archivo"
+
+chmod 644 "$archivo"
+
+echo "$archivo"
+cat "$archivo"
+sha256sum "$archivo"
+Successfully copied 3.36kB (transferred 5.12kB) to /home/juan_carlos/oracle-database-lab/docs/bitacora/lab7/evidencia/incidentes/20261213T154743Z_INC-606_arreglo.txt
+docs/bitacora/lab7/evidencia/incidentes/20261213T154743Z_INC-606_arreglo.txt
+15:47:12 E021 SYS@FREE>
+15:47:12 E021 SYS@FREE> PROMPT == INC-606 - E021 - Arreglo minimo ==
+== INC-606 - E021 - Arreglo minimo ==
+15:47:12 E021 SYS@FREE>
+15:47:12 E021 SYS@FREE> SELECT SYSTIMESTAMP AS momento FROM dual;
+
+MOMENTO                                                                                               
+---------------------------------------------------------------------------                           
+13-DEC-26 03.47.12.992079 PM +00:00                                                                   
+
+1 row selected.
+
+15:47:12 E021 SYS@FREE>
+15:47:12 E021 SYS@FREE> SELECT dbid, name FROM v$database;
+
+      DBID NAME                                                                                       
+---------- ---------                                                                                  
+1509902213 FREE                                                                                       
+
+1 row selected.
+
+15:47:12 E021 SYS@FREE>
+15:47:12 E021 SYS@FREE> SELECT index_name, status, visibility
+15:47:12   2  FROM dba_indexes
+15:47:12   3  WHERE owner = 'T6'
+15:47:12   4    AND index_name = 'IX_T6_PED_CP';
+
+INDEX_NAME                                                                                                                       STATUS   VISIBILIT
+-------------------------------------------------------------------------------------------------------------------------------- -------- ---------
+IX_T6_PED_CP                                                                                                                     VALID    INVISIBLE
+
+1 row selected.
+
+15:47:13 E021 SYS@FREE>
+15:47:13 E021 SYS@FREE> ALTER INDEX T6.IX_T6_PED_CP VISIBLE;
+
+Index altered.
+
+15:47:13 E021 SYS@FREE>
+15:47:13 E021 SYS@FREE> SELECT index_name, status, visibility
+15:47:13   2  FROM dba_indexes
+15:47:13   3  WHERE owner = 'T6'
+15:47:13   4    AND index_name = 'IX_T6_PED_CP';
+
+INDEX_NAME                                                                                                                       STATUS   VISIBILIT
+-------------------------------------------------------------------------------------------------------------------------------- -------- ---------
+IX_T6_PED_CP                                                                                                                     VALID    VISIBLE
+
+1 row selected.
+
+15:47:13 E021 SYS@FREE>
+15:47:13 E021 SYS@FREE> SPOOL OFF
+4abca71e780ddb9023d07ef777302e4f1b4a9268d24a6cc93e5481d13bd6c0e2  docs/bitacora/lab7/evidencia/incidentes/20261213T154743Z_INC-606_arreglo.txt
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ incidente INC-606 verificar
+t6 plan 53mx77snb43uw
+== INC-606 · verificar · alumno E021 · semilla 21
+OK    Incidente INC-606 roto para E021 (semilla 21) el 2026-12-13 15:39 · modo de rotura INVISIBLE
+OK    IX_T6_PED_CP: VALID y VISIBLE
+OK    La V2 de la aplicación vuelve a usar IX_T6_PED_CP
+OK    Lecturas por búsqueda: 101
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T154749Z_INC-606_verificar.txt
+== 1 · Hijos del cursor 53mx77snb43uw ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 2982358210         20        0.4        101 Y    N
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  53mx77snb43uw, child number 0
+-------------------------------------
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2982358210
+
+-----------------------------------------------------------------------------------
+| Id  | Operation                            | Name         | E-Rows | Cost (%CPU)|
+-----------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                     |              |        |    94 (100)|
+|   1 |  SORT AGGREGATE                      |              |      1 |            |
+|   2 |   TABLE ACCESS BY INDEX ROWID BATCHED| PEDIDO       |     91 |    94   (0)|
+|*  3 |    INDEX RANGE SCAN                  | IX_T6_PED_CP |     91 |     3   (0)|
+-----------------------------------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (VARCHAR2(30), CSID=873): '30038'
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("CODIGO_POSTAL"=:B1)
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+
+   SNAP_ID  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC
+---------- ---------- ---------- ---------- ----------
+        49 2982358210      34151        0.3         93
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):** No aplica como nuevo código correctivo. Se ha interpretado el resultado de los comandos recibidos y documentados en la entrada 54.
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G del Laboratorio 7. Incidente personalizado INC-606. Alumno E021, semilla 21.
+Verificación del arreglo y preparación del postmortem.
+
+- **Propósito (para qué lo necesitaba):** Comprobar el resultado de la intervención, interpretar la recuperación del plan eficiente, cuantificar las mejoras de rendimiento y estudiar las medidas preventivas para evitar una regresión similar en el futuro.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Verificar que la modificación de la visibilidad ha recuperado el funcionamiento de la búsqueda por código postal. El índice permanece válido y vuelve a aparecer en el plan mediante INDEX RANGE SCAN. El SQL_ID no cambia, pero se recupera el plan 2982358210. Las lecturas por ejecución disminuyen de 5.296 a 101 y el tiempo medio de 19,3 a 0,4 milisegundos. La verificación oficial presenta cuatro resultados OK. La intervención demuestra que no era necesario reconstruir el índice ni modificar la aplicación.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencias relacionadas con la interpretación:
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T153953Z_INC-606_romper.txt
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T154033Z_INC-606_verificar.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T154454Z_t6-plan.txt
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T154743Z_INC-606_arreglo.txt
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T154749Z_INC-606_verificar.txt
+
+SHA-256 de la evidencia manual:
+
+4abca71e780ddb9023d07ef777302e4f1b4a9268d24a6cc93e5481d13bd6c0e2
+
+Resultado: 4 comprobaciones OK.
+
+
+## Entrada 56 — INC-607: Interpretación del ticket y diagnóstico inicial
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ ls -lt docs/bitacora/lab7/evidencia/herramientas/ | head -5
+total 64
+-rw-r--r-- 1 juan_carlos juan_carlos 2265 Dec 13 16:47 20261213T154750Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2013 Dec 13 16:44 20261213T154454Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  862 Dec 13 16:44 20261213T154454Z_t6-top.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  288 Dec 13 16:40 20261213T154032Z_t6-top.txt
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ incidente INC-607 romper
+incidente INC-607 pistas
+== INC-607 · romper · alumno E021 · semilla 21
+Roto: el historial de pedidos del cliente (módulo atencion_cliente) ya no va como ayer.
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T155535Z_INC-607_romper.txt
+   Roto. Lee el ticket:  incidente INC-607 pistas
+# INC-607 · «El historial del cliente es lento aunque su índice está bien»
+
+**Ticket (Atención al cliente, 16:05):** «Abrir el historial de un cliente tarda. Hemos mirado el índice de ID_CLIENTE
+y está perfecto: VALID, VISIBLE y con estadísticas.»
+
+**El SQL de la aplicación (cuenta T6_APP):**
+`SELECT /* t6_inc607_historial */ COUNT(*), SUM(p.importe) FROM t6.pedido p WHERE p.id_cliente = :c`
+
+**Por dónde empezar:** playbook **PB-3 · El plan cambió** y runbook **RB-4 · SPM**.
+Herramientas: `t6 plan SQL_ID` (mira la sección Note), `t6 spm lista inc607`. Caso que lo prepara: **C18**.
+
+**Lo que se comprueba al verificar:** que la aplicación vuelve a usar el índice y que no queda ningún plan fijado
+peor que el del optimizador. Explica en la bitácora por qué el índice «perfecto» no bastaba.
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+```bash
+t6 indices PEDIDO
+t6 spm lista inc607
+incidente INC-607 verificar
+t6 top 5 gets inc607
+```
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G del Laboratorio 7. Incidente personalizado INC-607. Alumno E021, semilla 21. Playbook PB-3 — El plan cambió. Runbook RB-4 — SPM. Terminal 1 de Ubuntu.
+
+- **Propósito (para qué lo necesitaba):** Interpretar el ticket del incidente, comprobar el estado del índice asociado a ID_CLIENTE, identificar posibles SQL Plan Baselines que condicionen la selección del plan y obtener las métricas iniciales antes de intervenir.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Interpretar el ticket de INC-607 y he planteado como hipótesis que la consulta podría estar utilizando un plan ineficiente condicionado por SQL Plan Management. Mediante t6 indices comprobaré que el índice de ID_CLIENTE está válido y visible. Con t6 spm lista se identificarán las líneas base SQL asociadas al incidente y sus propiedades. La verificación inicial permitirá cuantificar la avería, mientras que t6 top facilitará la identificación del SQL_ID y las lecturas lógicas de la consulta. No modificaré ninguna línea base hasta determinar la causa raíz.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Evidencia inicial del incidente: docs/bitacora/lab7/evidencia/incidentes/20261213T155535Z_INC-607_romper.txt
+
+Evidencias históricas consultadas:
+
+docs/bitacora/lab7/evidencia/casos/20261213T152210Z_C18_solucionar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T152620Z_C18_validar.txt
+
+docs/bitacora/lab7/evidencia/casos/20261213T152808Z_C18_observar.txt
+
+Evidencia localizada para el cierre de INC-606:
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T154750Z_t6-plan.txt
+
+Pendiente de incorporar las evidencias del diagnóstico inicial de INC-607.
+
+
+## Entrada 57 — INC-607: Diagnóstico de una SQL Plan Baseline fija
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ t6 indices PEDIDO
+t6 spm lista inc607
+incidente INC-607 verificar
+t6 top 5 gets inc607
+== 1 · Índices de T6.PEDIDO ==
+
+INDEX_NAME           COLUMNAS                       STATUS     VISIBLE   LEAF_BLOCKS DISTINCT_KEYS CLUSTERING_FACTOR CF PARECE
+-------------------- ------------------------------ ---------- --------- ----------- ------------- ----------------- ------------
+IX_T6_C14_PEND       ESTADO, CANAL, FECHA_PEDIDO    VALID      VISIBLE          3305       1000000             26665 INTERMEDIO
+IX_T6_PED_CLIENTE    ID_CLIENTE                     VALID      VISIBLE          2216        100816            999041 A FILAS
+IX_T6_PED_CP         CODIGO_POSTAL                  VALID      VISIBLE          2370         11000            991398 A FILAS
+IX_T6_PED_ESTADO     ESTADO                         VALID      VISIBLE          1814             4             10065 A BLOQUES
+IX_T6_PED_FECHA      FECHA_PEDIDO                   VALID      VISIBLE          2653        999424              5220 A BLOQUES
+PK_T6_PEDIDO         ID_PEDIDO                      VALID      VISIBLE          2088       1000000              5220 A BLOQUES
+== 2 · Redundancia: índices cuyas columnas son el principio de otro índice ==
+
+REDUNDANTE           COLUMNAS                       CUBIERTO_POR
+-------------------- ------------------------------ --------------------
+IX_T6_PED_ESTADO     ESTADO                         IX_T6_C14_PEND
+== 3 · Uso registrado (DBA_INDEX_USAGE) ==
+
+INDEX_NAME              ACCESOS EJECUCIONES LAST_USED
+-------------------- ---------- ----------- -------------------
+IX_T6_PED_CP              34109       34111 2026-12-13 15:14:11
+PK_T6_PEDIDO               1785        1785 2026-12-12 16:28:05
+== 4 · Selectividad de cada columna (1/distintos) ==
+
+COLUMN_NAME      NUM_DISTINCT PCT_POR_VALOR HISTOGRAM
+---------------- ------------ ------------- ---------------
+ID_PEDIDO             1000000         .0001 NONE
+FECHA_PEDIDO           999424         .0001 NONE
+ID_CLIENTE             100816          .001 NONE
+IMPORTE                 49908          .002 NONE
+CODIGO_POSTAL           11000         .0091 NONE
+ESTADO                      4            25 NONE
+CANAL                       3       33.3333 NONE
+== Líneas base ==
+
+SQL_HANDLE           PLAN_NAME                        ENA ACC FIX ORIGIN                       TEXTO
+-------------------- -------------------------------- --- --- --- ---------------------------- ----------------------------------
+SQL_68ec219200df8fe9 SQL_PLAN_6jv11k80dz3z995a18d93   YES YES YES MANUAL-LOAD-FROM-CURSOR-CACH SELECT /* t6_inc607_historial */ C
+                                                                  E
+
+== INC-607 · verificar · alumno E021 · semilla 21
+OK    Incidente INC-607 roto para E021 (semilla 21) el 2026-12-13 15:55 · línea base FIXED de recorrido completo; cliente de prueba 3037
+FALLO No queda ninguna línea base FIXED activa para el historial
+FALLO El historial del cliente 3037 usa un índice por ID_CLIENTE
+FALLO Lecturas por historial (media de 3, incluye el primer análisis; el recorrido completo pasa de 5 000): 5982
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T155620Z_INC-607_verificar.txt
+!! Aún hay comprobaciones en FALLO: sigue el playbook
+== Top 5 sentencias por gets (filtro: inc607) ==
+
+SQL_ID         PLAN_HASH       EJEC SEG_TOTAL    MS_EJEC  GETS_EJEC FILAS_EJEC TEXTO
+------------- ---------- ---------- --------- ---------- ---------- ---------- ------------------------------------------
+1d7bj2bmw7j1c 2571571058          3       0.1       28.1       5982          1 SELECT /* t6_inc607_historial */ COUNT(*),
+9n40brmn38yn4 1393464357          1       0.0       32.4       1820          1 SELECT sql_handle, plan_name, enabled, acc
+73pva9us05mtq 2074120404          1       0.1       68.7        457          1 SELECT CASE WHEN COUNT(*) > 0 THEN 'OK ' E
+b2fx4fz2phr0p 2766673618          1       0.0        4.1         83          1 SELECT CASE WHEN COUNT(*) = 0 THEN 'OK ' E
+3actj6522jztx 1001747286          1       0.0        6.5         10          1 SELECT CASE WHEN MIN(buffer_gets / executi
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+```bash
+t6 plan 1d7bj2bmw7j1c
+ls -lt docs/bitacora/lab7/evidencia/herramientas/ | head -8
+```
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G del Laboratorio 7. Incidente personalizado INC-607. Alumno E021, semilla 21. Playbook PB-3 — El plan cambió. Runbook RB-4 — SPM. Terminal 1 de Ubuntu.
+
+- **Propósito (para qué lo necesitaba):** Interpretar las propiedades de la línea base asociada a la consulta del historial, cuantificar el rendimiento defectuoso y comprobar si SQL Plan Management está condicionando la selección de un plan ineficiente, pese a que el índice de ID_CLIENTE permanece válido y visible.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Comprobar que IX_T6_PED_CLIENTE permanece válido y visible, por lo que el incidente no presenta la misma causa que INC-606. La herramienta t6 spm lista muestra una línea base habilitada, aceptada y fijada para la consulta del historial. La verificación inicial indica que la búsqueda del cliente 3037 realiza 5.982 lecturas por ejecución. Mediante t6 top he identificado el SQL_ID y el plan hash defectuoso. La empleará t6 plan para confirmar la utilización de la línea base y comprobar el método de acceso antes de aplicar una intervención reversible mediante SPM.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Generación del incidente: docs/bitacora/lab7/evidencia/incidentes/20261213T155535Z_INC-607_romper.txt
+Verificación inicial: docs/bitacora/lab7/evidencia/incidentes/20261213T155620Z_INC-607_verificar.txt
+
+Resultado inicial:
+
+- Cliente de prueba: 3037.
+- Índice: IX_T6_PED_CLIENTE.
+- Estado: VALID y VISIBLE.
+- SQL_ID: 1d7bj2bmw7j1c.
+- Plan hash: 2571571058.
+- SQL_HANDLE: SQL_68ec219200df8fe9.
+- PLAN_NAME: SQL_PLAN_6jv11k80dz3z995a18d93.
+- ENABLED: YES.
+- ACCEPTED: YES.
+- FIXED: YES.
+- Ejecuciones: 3.
+- Lecturas por ejecución: 5982.
+- Tiempo medio: 28,1 ms.
+- Verificación: 1 OK y 3 FALLO.
+
+Pendiente de incorporar las rutas exactas de las evidencias generadas mediante las herramientas t6.
+
+
+## Entrada 58 — INC-607: Confirmación de la causa raíz y deshabilitación selectiva mediante SPM
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ t6 plan 1d7bj2bmw7j1c
+ls -lt docs/bitacora/lab7/evidencia/herramientas/ | head -8
+== 1 · Hijos del cursor 1d7bj2bmw7j1c ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 2571571058          3       28.1       5982 Y    N
+SQL_PLAN_6jv11k80dz3z995a18d93
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  1d7bj2bmw7j1c, child number 0
+-------------------------------------
+SELECT /* t6_inc607_historial */ COUNT(*), SUM(p.importe) FROM
+t6.pedido p WHERE p.id_cliente = :c
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------
+| Id  | Operation          | Name   | E-Rows | Cost (%CPU)|
+-----------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |        |  1445 (100)|
+|   1 |  SORT AGGREGATE    |        |      1 |            |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |     10 |  1445   (1)|
+-----------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (NUMBER): 3037
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("P"."ID_CLIENTE"=:C)
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+
+   SNAP_ID  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC
+---------- ---------- ---------- ---------- ----------
+        52 2571571058          3       28.1       5982
+        47 2571571058          3       28.1       5982
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.
+total 80
+-rw-r--r-- 1 juan_carlos juan_carlos 2092 Dec 13 17:02 20261213T160251Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 1107 Dec 13 16:56 20261213T155621Z_t6-top.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  609 Dec 13 16:56 20261213T155620Z_t6-spm.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2303 Dec 13 16:56 20261213T155619Z_t6-indices.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2265 Dec 13 16:47 20261213T154750Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2013 Dec 13 16:44 20261213T154454Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  862 Dec 13 16:44 20261213T154454Z_t6-top.txt
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+Comprobación de la sesión:
+
+```sql
+SHOW USER
+SHOW CON_NAME
+```
+
+Registro y ejecución de la intervención:
+
+```sql
+SET LINESIZE 200
+SET PAGESIZE 100
+SET SERVEROUTPUT ON
+
+SPOOL /tmp/E021_INC-607_arreglo.txt
+
+PROMPT == INC-607 - E021 - Arreglo minimo mediante SPM ==
+
+SHOW USER
+SHOW CON_NAME
+
+SELECT SYSTIMESTAMP AS momento FROM dual;
+
+SELECT dbid, name FROM v$database;
+
+COLUMN sql_handle FORMAT A25
+COLUMN plan_name FORMAT A35
+
+PROMPT == Estado anterior de la linea base ==
+
+SELECT sql_handle, plan_name, enabled, accepted, fixed
+FROM dba_sql_plan_baselines
+WHERE sql_handle = 'SQL_68ec219200df8fe9';
+
+PROMPT == Deshabilitar exclusivamente el plan problematico ==
+
+DECLARE
+    n PLS_INTEGER;
+BEGIN
+    n := DBMS_SPM.ALTER_SQL_PLAN_BASELINE(
+        sql_handle      => 'SQL_68ec219200df8fe9',
+        plan_name       => 'SQL_PLAN_6jv11k80dz3z995a18d93',
+        attribute_name  => 'ENABLED',
+        attribute_value => 'NO'
+    );
+
+    DBMS_OUTPUT.PUT_LINE('Planes modificados: ' || n);
+END;
+/
+
+PROMPT == Estado posterior de la linea base ==
+
+SELECT sql_handle, plan_name, enabled, accepted, fixed
+FROM dba_sql_plan_baselines
+WHERE sql_handle = 'SQL_68ec219200df8fe9';
+
+SPOOL OFF
+```
+
+Recuperación de la evidencia:
+
+```bash
+archivo="docs/bitacora/lab7/evidencia/incidentes/$(date -u +%Y%m%dT%H%M%SZ)_INC-607_arreglo.txt"
+
+docker cp oralab-26ai:/tmp/E021_INC-607_arreglo.txt "$archivo"
+
+chmod 644 "$archivo"
+
+echo "$archivo"
+cat "$archivo"
+sha256sum "$archivo"
+```
+
+Verificación posterior:
+
+```bash
+incidente INC-607 verificar
+t6 plan 1d7bj2bmw7j1c
+t6 spm lista inc607
+```
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G del Laboratorio 7. Incidente personalizado INC-607. Alumno E021, semilla 21. Playbook PB-3 — El plan cambió. Runbook RB-4 — SPM. 
+Terminal 1 para recuperar las evidencias y verificar el resultado. Terminal 2 para la intervención SQL y PL/SQL.
+
+- **Propósito (para qué lo necesitaba):** Confirmar que la línea base fija está asociada al cursor que realiza el recorrido completo, deshabilitar exclusivamente el plan problemático, conservar la posibilidad de revertir la intervención y comprobar si el optimizador recupera el acceso eficiente mediante el índice existente.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Se ha podido comprobar que el cursor de la consulta del historial utiliza una línea base fija que impone un recorrido completo de PEDIDO, aunque el índice de ID_CLIENTE está disponible y el optimizador estima diez filas. Para corregirlo utilizaré DBMS_SPM.ALTER_SQL_PLAN_BASELINE, identificando exactamente el SQL_HANDLE y el PLAN_NAME afectados. Modificaré únicamente el atributo ENABLED a NO, conservando el plan almacenado y evitando afectar a otras consultas. Las consultas a DBA_SQL_PLAN_BASELINES permitirán comparar los atributos anteriores y posteriores. La variable n recogerá el número de planes modificados y DBMS_OUTPUT mostrará el resultado. Finalmente, se registrará la intervención mediante SPOOL y comprobaré si la aplicación recupera el acceso mediante índice.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Generación del incidente: docs/bitacora/lab7/evidencia/incidentes/20261213T155535Z_INC-607_romper.txt
+
+Verificación inicial: docs/bitacora/lab7/evidencia/incidentes/20261213T155620Z_INC-607_verificar.txt
+
+Diagnóstico del índice: docs/bitacora/lab7/evidencia/herramientas/20261213T155619Z_t6-indices.txt
+
+Diagnóstico de SQL Plan Management: docs/bitacora/lab7/evidencia/herramientas/20261213T155620Z_t6-spm.txt
+
+Identificación de la sentencia: docs/bitacora/lab7/evidencia/herramientas/20261213T155621Z_t6-top.txt
+
+Plan real e histórico AWR: docs/bitacora/lab7/evidencia/herramientas/20261213T160251Z_t6-plan.txt
+
+Resultados anteriores a la intervención:
+
+- Cliente de prueba: 3037.
+- SQL_ID: 1d7bj2bmw7j1c.
+- Plan hash: 2571571058.
+- Método de acceso: TABLE ACCESS FULL.
+- Coste estimado: 1445.
+- E-Rows: 10.
+- Tipo de variable bind: NUMBER.
+- Lecturas por ejecución: 5982.
+- Tiempo medio: 28,1 ms.
+- Baseline asociada: SQL_PLAN_6jv11k80dz3z995a18d93.
+- ENABLED: YES.
+- ACCEPTED: YES.
+- FIXED: YES.
+
+Pendiente de incorporar la evidencia de la intervención y los resultados de la verificación posterior.
+
+
+## Entrada 59 — INC-607: Recuperación de la sesión, verificación del arreglo y análisis de resultados
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+==================== PROMPT 1 ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ archivo="docs/bitacora/lab7/evidencia/incidentes/$(date -u +%Y%m%dT%H%M%SZ)_INC-607_arreglo.txt"
+
+docker cp oralab-26ai:/tmp/E021_INC-607_arreglo.txt "$archivo"
+
+chmod 644 "$archivo"
+
+echo "$archivo"
+cat "$archivo"
+sha256sum "$archivo"
+Error response from daemon: Could not find the file /tmp/E021_INC-607_arreglo.txt in container oralab-26ai
+chmod: cannot access 'docs/bitacora/lab7/evidencia/incidentes/20261213T161003Z_INC-607_arreglo.txt': No such file or directory
+docs/bitacora/lab7/evidencia/incidentes/20261213T161003Z_INC-607_arreglo.txt
+cat: docs/bitacora/lab7/evidencia/incidentes/20261213T161003Z_INC-607_arreglo.txt: No such file or directory
+sha256sum: docs/bitacora/lab7/evidencia/incidentes/20261213T161003Z_INC-607_arreglo.txt: No such file or directory
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ incidente INC-607 verificar
+t6 plan 1d7bj2bmw7j1c
+t6 spm lista inc607
+== INC-607 · verificar · alumno E021 · semilla 21
+OK    Incidente INC-607 roto para E021 (semilla 21) el 2026-12-13 15:55 · línea base FIXED de recorrido completo; cliente de prueba 3037
+FALLO No queda ninguna línea base FIXED activa para el historial
+FALLO El historial del cliente 3037 usa un índice por ID_CLIENTE
+FALLO Lecturas por historial (media de 3, incluye el primer análisis; el recorrido completo pasa de 5 000): 6117
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T161008Z_INC-607_verificar.txt
+!! Aún hay comprobaciones en FALLO: sigue el playbook
+== 1 · Hijos del cursor 1d7bj2bmw7j1c ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 2571571058          3       23.1       6117 Y    N
+SQL_PLAN_6jv11k80dz3z995a18d93
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  1d7bj2bmw7j1c, child number 0
+-------------------------------------
+SELECT /* t6_inc607_historial */ COUNT(*), SUM(p.importe) FROM
+t6.pedido p WHERE p.id_cliente = :c
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------
+| Id  | Operation          | Name   | E-Rows | Cost (%CPU)|
+-----------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |        |  1445 (100)|
+|   1 |  SORT AGGREGATE    |        |      1 |            |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |     10 |  1445   (1)|
+-----------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (NUMBER): 3037
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("P"."ID_CLIENTE"=:C)
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+
+   SNAP_ID  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC
+---------- ---------- ---------- ---------- ----------
+        52 2571571058          3       28.1       5982
+        47 2571571058          3       28.1       5982
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.
+== Líneas base ==
+
+SQL_HANDLE           PLAN_NAME                        ENA ACC FIX ORIGIN                       TEXTO
+-------------------- -------------------------------- --- --- --- ---------------------------- ----------------------------------
+SQL_68ec219200df8fe9 SQL_PLAN_6jv11k80dz3z995a18d93   YES YES YES MANUAL-LOAD-FROM-CURSOR-CACH SELECT /* t6_inc607_historial */ C
+                                                                  E
+
+
+==================== PROMPT 2 ====================
+
+Me está haciendo esta tontería y no sé como salir de ella "15:47:13 E021 SYS@FREE> 15:47:13 E021 SYS@FREE>
+15:47:13 E021 SYS@FREE> DELETE SCREEN
+16:11:20   2  CLEAR SCREEN
+16:11:27   3  CLEAN SCREEN
+16:11:30   4  ^C"
+
+
+==================== PROMPT 3 ====================
+
+SELECT index_name, status, visibility
+FROM dba_indexes
+WHERE owner = 'T6'
+  AND index_name = 'IX_T6_PED_CP';
+
+SPOOL OFF15:47:12 E021 SYS@FREE> 15:47:12 E021 SYS@FREE> == INC-606 - E021 - Arreglo minimo ==
+15:47:12 E021 SYS@FREE> 15:47:12 E021 SYS@FREE>
+MOMENTO
+---------------------------------------------------------------------------
+13-DEC-26 03.47.12.992079 PM +00:00
+
+1 row selected.
+
+15:47:12 E021 SYS@FREE> 15:47:12 E021 SYS@FREE>
+      DBID NAME
+---------- ---------
+1509902213 FREE
+
+1 row selected.
+
+15:47:12 E021 SYS@FREE> 15:47:12 E021 SYS@FREE> 15:47:12   2  15:47:12   3  15:47:12   4
+INDEX_NAME                                                                                            STATUS   VISIBILIT
+-------------------------------------------------------------------------------------------------------------------------------- -------- ---------
+IX_T6_PED_CP                                                                                          VALID     INVISIBLE
+
+1 row selected.
+
+15:47:13 E021 SYS@FREE> 15:47:13 E021 SYS@FREE>
+Index altered.
+
+15:47:13 E021 SYS@FREE> 15:47:13 E021 SYS@FREE> 15:47:13   2  15:47:13   3  15:47:13   4
+INDEX_NAME                                                                                            STATUS   VISIBILIT
+-------------------------------------------------------------------------------------------------------------------------------- -------- ---------
+IX_T6_PED_CP                                                                                          VALID     VISIBLE
+
+1 row selected.
+
+15:47:13 E021 SYS@FREE>
+15:47:13 E021 SYS@FREE> DELETE SCREEN
+16:11:20   2  CLEAR SCREEN
+16:11:27   3  CLEAN SCREEN
+16:11:30   4  ^C.
+
+16:12:16 E021 SYS@FREE> CLEAR SCREEN
+16:12:42 E021 SYS@FREE> SHOW USER
+SHOW CON_NAMEUSER is "SYS"
+16:12:54 E021 SYS@FREE>
+
+CON_NAME
+------------------------------
+FREEPDB1
+16:12:55 E021 SYS@FREE> SET LINESIZE 200
+SET PAGESIZE 100
+SET SERVEROUTPUT ON
+
+SPOOL /tmp/E021_INC-607_arreglo.txt
+
+PROMPT == INC-607 - E021 - Arreglo minimo mediante SPM ==
+
+SHOW USER
+SHOW CON_NAME
+
+SELECT SYSTIMESTAMP AS momento FROM dual;
+
+SELECT dbid, name FROM v$database;
+
+COLUMN sql_handle FORMAT A25
+COLUMN plan_name FORMAT A35
+
+PROMPT == Estado anterior de la linea base ==
+
+SELECT sql_handle, plan_name, enabled, accepted, fixed
+FROM dba_sql_plan_baselines
+WHERE sql_handle = 'SQL_68ec219200df8fe9';
+
+PROMPT == Deshabilitar exclusivamente el plan problematico ==
+
+DECLARE
+    n PLS_INTEGER;
+BEGIN
+    n := DBMS_SPM.ALTER_SQL_PLAN_BASELINE(
+        sql_handle      => 'SQL_68ec219200df8fe9',
+        plan_name       => 'SQL_PLAN_6jv11k80dz3z995a18d93',
+        attribute_name  => 'ENABLED',
+        attribute_value => 'NO'
+    );
+
+    DBMS_OUTPUT.PUT_LINE('Planes modificados: ' || n);
+END;
+/
+
+PROMPT == Estado posterior de la linea base ==
+
+SELECT sql_handle, plan_name, enabled, accepted, fixed
+FROM dba_sql_plan_baselines
+WHERE sql_handle = 'SQL_68ec219200df8fe9';
+
+SPOOL OFF16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> == INC-607 - E021 - Arreglo minimo mediante SPM ==
+16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> USER is "SYS"
+16:13:00 E021 SYS@FREE>
+CON_NAME
+------------------------------
+FREEPDB1
+16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE>
+MOMENTO
+---------------------------------------------------------------------------
+13-DEC-26 04.13.00.670695 PM +00:00
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE>
+      DBID NAME
+---------- ---------
+1509902213 FREE
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> == Estado anterior de la linea base ==
+16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> 16:13:00   2  16:13:00   3
+SQL_HANDLE                PLAN_NAME                           ENA ACC FIX
+------------------------- ----------------------------------- --- --- ---
+SQL_68ec219200df8fe9      SQL_PLAN_6jv11k80dz3z995a18d93      YES YES YES
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> == Deshabilitar exclusivamente el plan problematico ==
+16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> 16:13:00   2  16:13:00   3  16:13:00   4  16:13:00   5  16:13:00   6  16:13:00   7  16:13:00   8  16:13:00   9  16:13:00  10  16:13:00  11  16:13:00  12  16:13:00  13  Planes modificados: 1
+
+PL/SQL procedure successfully completed.
+
+16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> == Estado posterior de la linea base ==
+16:13:00 E021 SYS@FREE> 16:13:00 E021 SYS@FREE> 16:13:00   2  16:13:00   3
+SQL_HANDLE                PLAN_NAME                           ENA ACC FIX
+------------------------- ----------------------------------- --- --- ---
+SQL_68ec219200df8fe9      SQL_PLAN_6jv11k80dz3z995a18d93      NO  YES YES
+
+1 row selected.
+
+
+==================== PROMPT 4 ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ archivo="docs/bitacora/lab7/evidencia/incidentes/$(date -u +%Y%m%dT%H%M%SZ)_INC-607_arreglo.txt"
+
+docker exec oralab-26ai ls -l /tmp/E021_INC-607_arreglo.txt &&
+docker cp oralab-26ai:/tmp/E021_INC-607_arreglo.txt "$archivo" &&
+chmod 644 "$archivo" &&
+echo "$archivo" &&
+cat "$archivo" &&
+sha256sum "$archivo"
+-rw-r--r-- 1 oracle oinstall 5356 Dec 13 16:13 /tmp/E021_INC-607_arreglo.txt
+Successfully copied 5.36kB (transferred 7.17kB) to /home/juan_carlos/oracle-database-lab/docs/bitacora/lab7/evidencia/incidentes/20261213T161550Z_INC-607_arreglo.txt
+docs/bitacora/lab7/evidencia/incidentes/20261213T161550Z_INC-607_arreglo.txt
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> PROMPT == INC-607 - E021 - Arreglo minimo mediante SPM ==
+== INC-607 - E021 - Arreglo minimo mediante SPM ==
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> SHOW USER
+USER is "SYS"
+16:13:00 E021 SYS@FREE> SHOW CON_NAME
+
+CON_NAME                                                                                              
+------------------------------                                                                        
+FREEPDB1                                                                                              
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> SELECT SYSTIMESTAMP AS momento FROM dual;
+
+MOMENTO                                                                                               
+---------------------------------------------------------------------------                           
+13-DEC-26 04.13.00.670695 PM +00:00                                                                   
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> SELECT dbid, name FROM v$database;
+
+      DBID NAME                                                                                       
+---------- ---------                                                                                  
+1509902213 FREE                                                                                       
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> COLUMN sql_handle FORMAT A25
+16:13:00 E021 SYS@FREE> COLUMN plan_name FORMAT A35
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> PROMPT == Estado anterior de la linea base ==
+== Estado anterior de la linea base ==
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> SELECT sql_handle, plan_name, enabled, accepted, fixed
+16:13:00   2  FROM dba_sql_plan_baselines
+16:13:00   3  WHERE sql_handle = 'SQL_68ec219200df8fe9';
+
+SQL_HANDLE                PLAN_NAME                           ENA ACC FIX                             
+------------------------- ----------------------------------- --- --- ---                             
+SQL_68ec219200df8fe9      SQL_PLAN_6jv11k80dz3z995a18d93      YES YES YES                             
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> PROMPT == Deshabilitar exclusivamente el plan problematico ==
+== Deshabilitar exclusivamente el plan problematico ==
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> DECLARE
+16:13:00   2      n PLS_INTEGER;
+16:13:00   3  BEGIN
+16:13:00   4      n := DBMS_SPM.ALTER_SQL_PLAN_BASELINE(
+16:13:00   5          sql_handle      => 'SQL_68ec219200df8fe9',
+16:13:00   6          plan_name       => 'SQL_PLAN_6jv11k80dz3z995a18d93',
+16:13:00   7          attribute_name  => 'ENABLED',
+16:13:00   8          attribute_value => 'NO'
+16:13:00   9      );
+16:13:00  10
+16:13:00  11      DBMS_OUTPUT.PUT_LINE('Planes modificados: ' || n);
+16:13:00  12  END;
+16:13:00  13  /
+Planes modificados: 1                                                                                 
+
+PL/SQL procedure successfully completed.
+
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> PROMPT == Estado posterior de la linea base ==
+== Estado posterior de la linea base ==
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> SELECT sql_handle, plan_name, enabled, accepted, fixed
+16:13:00   2  FROM dba_sql_plan_baselines
+16:13:00   3  WHERE sql_handle = 'SQL_68ec219200df8fe9';
+
+SQL_HANDLE                PLAN_NAME                           ENA ACC FIX                             
+------------------------- ----------------------------------- --- --- ---                             
+SQL_68ec219200df8fe9      SQL_PLAN_6jv11k80dz3z995a18d93      NO  YES YES                             
+
+1 row selected.
+
+16:13:00 E021 SYS@FREE>
+16:13:00 E021 SYS@FREE> SPOOL OFF
+1119fb56543a1c452a856ec2df886f49c07f36d0efde15fa06d7293f921e9063  docs/bitacora/lab7/evidencia/incidentes/20261213T161550Z_INC-607_arreglo.txt
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ incidente INC-607 verificar
+t6 plan 1d7bj2bmw7j1c
+t6 spm lista inc607
+== INC-607 · verificar · alumno E021 · semilla 21
+OK    Incidente INC-607 roto para E021 (semilla 21) el 2026-12-13 15:55 · línea base FIXED de recorrido completo; cliente de prueba 3037
+OK    No queda ninguna línea base FIXED activa para el historial
+OK    El historial del cliente 3037 usa un índice por ID_CLIENTE
+OK    Lecturas por historial (media de 3, incluye el primer análisis; el recorrido completo pasa de 5 000): 774
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T161602Z_INC-607_verificar.txt
+== 1 · Hijos del cursor 1d7bj2bmw7j1c ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 3753295838          3       13.0        774 Y    N
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  1d7bj2bmw7j1c, child number 0
+-------------------------------------
+SELECT /* t6_inc607_historial */ COUNT(*), SUM(p.importe) FROM
+t6.pedido p WHERE p.id_cliente = :c
+
+Plan hash value: 3753295838
+
+----------------------------------------------------------------------------------------
+| Id  | Operation                            | Name              | E-Rows | Cost (%CPU)|
+----------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                     |                   |        |    13 (100)|
+|   1 |  SORT AGGREGATE                      |                   |      1 |            |
+|   2 |   TABLE ACCESS BY INDEX ROWID BATCHED| PEDIDO            |     10 |    13   (0)|
+|*  3 |    INDEX RANGE SCAN                  | IX_T6_PED_CLIENTE |     10 |     3   (0)|
+----------------------------------------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (NUMBER): 3037
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("P"."ID_CLIENTE"=:C)
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+
+   SNAP_ID  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC
+---------- ---------- ---------- ---------- ----------
+        52 2571571058          3       28.1       5982
+        47 2571571058          3       28.1       5982
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.
+== Líneas base ==
+
+SQL_HANDLE           PLAN_NAME                        ENA ACC FIX ORIGIN                       TEXTO
+-------------------- -------------------------------- --- --- --- ---------------------------- ----------------------------------
+SQL_68ec219200df8fe9 SQL_PLAN_6jv11k80dz3z995a18d93   NO  YES YES MANUAL-LOAD-FROM-CURSOR-CACH SELECT /* t6_inc607_historial */ C
+                                                                  E
+
+SQL_68ec219200df8fe9 SQL_PLAN_6jv11k80dz3z999fe06a2   YES NO  NO  AUTO-CAPTURE                 SELECT /* t6_inc607_historial */ C
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+Recuperación del prompt de SQL*Plus mediante Ctrl+C
+y terminación de la introducción de la sentencia
+con un punto en una línea independiente:
+
+```sql
+.
+```
+
+Comandos de limpieza recomendados:
+
+```sql
+CLEAR BUFFER
+CLEAR SCREEN
+```
+
+Comprobación de la sesión:
+
+```sql
+SHOW USER
+SHOW CON_NAME
+```
+
+El código de intervención mediante DBMS_SPM
+es el documentado en la entrada 58.
+
+Comprobación de la existencia del archivo SPOOL
+y recuperación mediante una cadena de comandos
+condicionados por el operador &&:
+
+```bash
+archivo="docs/bitacora/lab7/evidencia/incidentes/$(date -u +%Y%m%dT%H%M%SZ)_INC-607_arreglo.txt"
+
+docker exec oralab-26ai ls -l /tmp/E021_INC-607_arreglo.txt &&
+docker cp oralab-26ai:/tmp/E021_INC-607_arreglo.txt "$archivo" &&
+chmod 644 "$archivo" &&
+echo "$archivo" &&
+cat "$archivo" &&
+sha256sum "$archivo"
+```
+
+Verificación definitiva:
+
+```bash
+incidente INC-607 verificar
+t6 plan 1d7bj2bmw7j1c
+t6 spm lista inc607
+```
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G del Laboratorio 7. Incidente personalizado INC-607.Alumno E021, semilla 21. Cliente de prueba 3037.
+
+Terminal 1 para recuperar las evidencias y verificar el resultado.
+Terminal 2 para recuperar la sesión y aplicar el arreglo mediante PL/SQL.
+
+- **Propósito (para qué lo necesitaba):** Resolver la incidencia operativa de SQL*Plus, corregir el orden de ejecución de los comandos, recuperar la evidencia de la intervención, comprobar la deshabilitación selectiva del plan problemático y analizar la recuperación del rendimiento de la consulta.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Inicialmente se intentó recuperar el archivo de la intervención antes de ejecutar el arreglo, por lo que Docker no encontró el archivo SPOOL. La segunda verificación confirmó que la línea base continuaba activa.
+
+Una vez comprobado que estaba conectado como SYS en FREEPDB1, ejecuté DBMS_SPM.ALTER_SQL_PLAN_BASELINE para deshabilitar exclusivamente el plan problemático. El procedimiento confirmó que se había modificado un único plan. Posteriormente utilicé el operador && para condicionar la recuperación del archivo al éxito de cada comando.
+
+La verificación final demuestra que el optimizador vuelve a utilizar IX_T6_PED_CLIENTE. Las lecturas disminuyen de 5.982 a 774 y el tiempo medio de 28,1 a 13 milisegundos. La baseline defectuosa permanece almacenada, pero deshabilitada. También se observa un nuevo candidato capturado automáticamente, que todavía no está aceptado.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Generación del incidente: docs/bitacora/lab7/evidencia/incidentes/20261213T155535Z_INC-607_romper.txt
+
+Primera verificación defectuosa: docs/bitacora/lab7/evidencia/incidentes/20261213T155620Z_INC-607_verificar.txt
+
+Segunda verificación defectuosa: docs/bitacora/lab7/evidencia/incidentes/20261213T161008Z_INC-607_verificar.txt
+
+Diagnóstico del índice: docs/bitacora/lab7/evidencia/herramientas/20261213T155619Z_t6-indices.txt
+
+Diagnóstico de SPM: docs/bitacora/lab7/evidencia/herramientas/20261213T155620Z_t6-spm.txt
+
+Identificación de la consulta: docs/bitacora/lab7/evidencia/herramientas/20261213T155621Z_t6-top.txt
+
+Plan defectuoso e histórico AWR: docs/bitacora/lab7/evidencia/herramientas/20261213T160251Z_t6-plan.txt
+
+Evidencia manual de la intervención: docs/bitacora/lab7/evidencia/incidentes/20261213T161550Z_INC-607_arreglo.txt
+
+SHA-256 de la evidencia manual: 1119fb56543a1c452a856ec2df886f49c07f36d0efde15fa06d7293f921e9063
+
+Verificación definitiva: docs/bitacora/lab7/evidencia/incidentes/20261213T161602Z_INC-607_verificar.txt
+
+La recuperación del búfer de SQL*Plus y el intento fallido de copia están documentados en los prompts. No se generó un archivo independiente para estas incidencias operativas.
+
+El primer intento de copia no creó el archivo 20261213T161003Z_INC-607_arreglo.txt.
+
+Resultados:
+
+- Fecha de intervención: 2026-12-13.
+- Hora de intervención: 16:13:00 UTC.
+- Usuario: SYS.
+- Contenedor: FREEPDB1.
+- DBID: 1509902213.
+- Planes modificados: 1.
+- ENABLED anterior: YES.
+- ENABLED posterior: NO.
+- ACCEPTED: YES.
+- FIXED: YES.
+- SQL_ID: 1d7bj2bmw7j1c.
+- Plan defectuoso: 2571571058.
+- Plan posterior: 3753295838.
+- Primera medición: 5982 lecturas y 28,1 ms.
+- Segunda medición: 6117 lecturas y 23,1 ms.
+- Medición posterior: 774 lecturas y 13,0 ms.
+- Coste estimado anterior: 1445.
+- Coste estimado posterior: 13.
+- Reducción de lecturas respecto a la primera medición: 87,06 %.
+- Reducción del tiempo medio respecto a la primera medición: 53,74 %.
+- Índice recuperado: IX_T6_PED_CLIENTE.
+- Verificación oficial: 4 OK y 0 FALLO.
+
+Nuevo candidato registrado automáticamente: SQL_PLAN_6jv11k80dz3z999fe06a2
+
+- ENABLED: YES.
+- ACCEPTED: NO.
+- FIXED: NO.
+- ORIGIN: AUTO-CAPTURE.
+
+El cursor posterior al arreglo no presenta una SQL Plan Baseline asociada.
+
+Pendiente de incorporar las rutas exactas de las últimas evidencias de las herramientas t6.
+
+
+
+## Entrada 60 — INC-610: Interpretación del ticket y diagnóstico del entorno del optimizador
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ ls -lt docs/bitacora/lab7/evidencia/herramientas/ | head -10
+total 96
+-rw-r--r-- 1 juan_carlos juan_carlos  739 Dec 13 17:16 20261213T161602Z_t6-spm.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2353 Dec 13 17:16 20261213T161602Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  609 Dec 13 17:10 20261213T161008Z_t6-spm.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2092 Dec 13 17:10 20261213T161008Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2092 Dec 13 17:02 20261213T160251Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 1107 Dec 13 16:56 20261213T155621Z_t6-top.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  609 Dec 13 16:56 20261213T155620Z_t6-spm.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2303 Dec 13 16:56 20261213T155619Z_t6-indices.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2265 Dec 13 16:47 20261213T154750Z_t6-plan.txt
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ incidente INC-610 romper
+incidente INC-610 pistas
+== INC-610 · romper · alumno E021 · semilla 21
+
+Session altered.
+
+Roto: varias pantallas de la web van lentas a la vez desde esta mañana.
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T162406Z_INC-610_romper.txt
+   Roto. Lee el ticket:  incidente INC-610 pistas
+# INC-610 · «Muchas consultas cambiaron de plan a la vez en la PDB»
+
+**Ticket (Operaciones, 10:00):** «No es una pantalla: son varias. La búsqueda por código postal, el panel de
+pendientes... Todas a la vez, desde que vino ayer el consultor "a afinar la base".»
+
+**Por dónde empezar:** playbook **PB-3 · El plan cambió** (cuando cambian MUCHOS planes a la vez, la causa es común:
+un parámetro, unas estadísticas de sistema, una versión del optimizador). Herramientas: `t6 salud`, `t6 top`,
+`t6 plan SQL_ID` con `+OUTLINE` en el formato, y las vistas de parámetros de la PDB (V$SYSTEM_PARAMETER, ISDEFAULT,
+ISPDB_MODIFIABLE). Casos: **C07**, **C09**, **C17**.
+
+**Lo que se comprueba al verificar:** que la PDB vuelve al valor por defecto (no basta con cambiarlo en tu sesión)
+y que la V2 de la búsqueda por código postal vuelve a usar su índice.
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+Diagnóstico mediante las herramientas del kit:
+
+```bash
+t6 salud
+incidente INC-610 verificar
+t6 top 5 gets t6_cp
+```
+
+Comprobación de la sesión:
+
+```sql
+SHOW USER
+SHOW CON_NAME
+```
+
+Consulta de los parámetros del sistema:
+
+```sql
+SET LINESIZE 220
+SET PAGESIZE 100
+
+COLUMN name FORMAT A40
+COLUMN value FORMAT A35
+COLUMN default_value FORMAT A35
+COLUMN isdefault FORMAT A10
+COLUMN ispdb_modifiable FORMAT A17
+COLUMN issys_modifiable FORMAT A17
+
+SELECT name,
+       value,
+       default_value,
+       isdefault,
+       ispdb_modifiable,
+       issys_modifiable
+FROM v$system_parameter
+WHERE ispdb_modifiable = 'TRUE'
+  AND isdefault = 'FALSE'
+ORDER BY name;
+```
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G del Laboratorio 7. Incidente personalizado INC-610. Alumno E021, semilla 21. Playbook PB-3 — El plan cambió. Runbook RB-1. Casos relacionados: C07, C09 y C17.
+Terminal 1 para las herramientas del kit.
+Terminal 2 para consultar los parámetros del sistema en FREEPDB1.
+
+- **Propósito (para qué lo necesitaba):** Interpretar una regresión simultánea de varias consultas, investigar una posible causa común en el entorno del optimizador y localizar los parámetros modificables en una PDB que no utilizan su configuración predeterminada.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Interpretar el ticket de INC-610 y plantear como hipótesis que la regresión simultánea de varias consultas podía deberse a una modificación del entorno del optimizador.
+
+Mediante t6 salud se ha podido examinar la situación general de la base de datos. Con incidente INC-610 verificar he identificado las condiciones que no se cumplen y mediante t6 top he localizado la sentencia afectada y sus métricas de rendimiento.
+
+En SQL*Plus se ha comprobado que estaba conectado como SYS en FREEPDB1. Posteriormente, se ha podido consultar V$SYSTEM_PARAMETER para comparar los valores actuales de los parámetros con sus valores predeterminados.
+
+La columna ISDEFAULT permite investigar si el parámetro está establecido como predeterminado, mientras que ISPDB_MODIFIABLE indica si puede modificarse dentro de una PDB. ISSYS_MODIFIABLE proporciona información sobre cómo puede modificarse a nivel de sistema.
+
+La consulta inicial no permitió identificar el parámetro responsable debido a las condiciones de filtrado. Por ello, fue necesario ampliar el diagnóstico, tal como se documenta en la siguiente entrada. No he realizado modificaciones adicionales de la configuración durante esta fase.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Generación del incidente INC-610: docs/bitacora/lab7/evidencia/incidentes/20261213T162406Z_INC-610_romper.txt
+
+Evidencias localizadas para el cierre de INC-607:
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T161008Z_t6-plan.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T161008Z_t6-spm.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T161602Z_t6-plan.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T161602Z_t6-spm.txt
+
+Diagnóstico general de salud: docs/bitacora/lab7/evidencia/herramientas/20261213T162624Z_t6-salud.txt
+
+Verificación inicial del incidente: docs/bitacora/lab7/evidencia/incidentes/20261213T162625Z_INC-610_verificar.txt
+
+Identificación de las sentencias afectadas: docs/bitacora/lab7/evidencia/herramientas/20261213T162625Z_t6-top.txt
+
+La consulta inicial a V$SYSTEM_PARAMETER se ejecutó correctamente, pero las condiciones de filtrado no permitieron identificar el parámetro responsable de la regresión.
+
+No se generó un archivo SPOOL independiente para esta primera consulta.
+
+Durante esta fase no se realizó ninguna modificación adicional de los parámetros del optimizador.
+
+
+## Entrada 61 — INC-610: Identificación del parámetro responsable y diagnóstico complementario
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+```text
+==================== PROMPT 1 ====================
+
+16:26:33 E021 SYS@FREE> SHOW USER
+SHOW CON_NAMEUSER is "SYS"
+16:26:36 E021 SYS@FREE>
+
+CON_NAME
+------------------------------
+FREEPDB1
+16:26:43 E021 SYS@FREE> SET LINESIZE 220
+SET PAGESIZE 100
+
+COLUMN name FORMAT A40
+COLUMN value FORMAT A35
+COLUMN default_value FORMAT A35
+COLUMN isdefault FORMAT A10
+COLUMN ispdb_modifiable FORMAT A17
+COLUMN issys_modifiable FORMAT A17
+
+SELECT name,
+       value,
+       default_value,
+       isdefault,
+       ispdb_modifiable,
+       issys_modifiable
+FROM v$system_parameter
+WHERE ispdb_modifiable = 'TRUE'
+  AND isdefault = 'FALSE'
+ORDER BY name;16:26:45 E021 SYS@FREE> 16:26:45 E021 SYS@FREE> 16:26:45 E021 SYS@FREE> 16:26:45 E021 SYS@FREE> 16:26:45 E021 SYS@FREE> 16:26:45 E021 SYS@FREE> 16:26:45 E021 SYS@FREE> 16:26:45 E021 SYS@FREE> 16:26:45 E021 SYS@FREE> 16:26:45   2  16:26:45   3  16:26:45   4  16:26:45   5  16:26:45   6  16:26:45   7  16:26:45   8  16:26:45   9  16:26:45  10
+
+NAME                                     VALUE                               DEFAULT_VALUE            ISDEFAULT  ISPDB_MODIFIABLE  ISSYS_MODIFIABLE
+---------------------------------------- ----------------------------------- ----------------------------------- ---------- ----------------- -----------------
+fast_start_parallel_rollback             LOW                                 LOW                      FALSE       TRUE              IMMEDIATE
+local_listener                                                                                        FALSE       TRUE              IMMEDIATE
+nls_language                             AMERICAN                            AMERICAN                 FALSE       TRUE              FALSE
+nls_territory                            AMERICA                             AMERICA                  FALSE       TRUE              FALSE
+open_cursors                             300                                 50                       FALSE       TRUE              IMMEDIATE
+pga_aggregate_target                     536870912                           0                        FALSE       TRUE              IMMEDIATE
+sga_target                               0                                   0                        FALSE       TRUE              IMMEDIATE
+spatial_vector_acceleration              TRUE                                TRUE                     FALSE       TRUE              IMMEDIATE
+undo_tablespace                          UNDOTBS1                            NONE                     FALSE       TRUE              IMMEDIATE
+
+9 rows selected.
+
+
+==================== PROMPT 2 ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ t6 salud
+incidente INC-610 verificar
+t6 top 5 gets t6_cp
+== 1 · Carga frente a capacidad: AAS por minuto (V$CON_SYSMETRIC_HISTORY) y CPU_COUNT ==
+
+MINUT        AAS
+----- ----------
+16:21          0
+16:22          0
+16:23          0
+16:24          0
+16:25          0
+
+SEMAFORO
+----------------------------------------------------------------------------------------------------
+VERDE    AAS máximo 0 con CPU_COUNT 2: hay holgura
+== 2 · En qué se va el tiempo (ASH, muestras de 1 s de sesiones activas de esta PDB) ==
+
+WAIT_CLASS     EVENTO                                     MUESTRAS    PCT
+-------------- ---------------------------------------- ---------- ------
+CPU            ON CPU                                            1  100.0
+== 3 · Quién lo consume: SQL_ID y módulo con más muestras ==
+
+SQL_ID        MODULE           ACTION           MUESTRAS    PCT TEXTO
+------------- ---------------- -------------- ---------- ------ --------------------------------------------
+89dnvny92hurh sqlplus@9facb78e                         1  100.0 SELECT COUNT(*) FROM DBA_TABLES WHERE OWNER
+              8b70 (TNS V1-V3)
+
+-- Siguiente paso: con el SQL_ID de arriba, «t6 plan SQL_ID» (playbook PB-2). Con esperas de una sola clase, PB-1 rama 2.
+== INC-610 · verificar · alumno E021 · semilla 21
+OK    Incidente INC-610 roto para E021 (semilla 21) el 2026-12-13 16:24 · optimizer_index_cost_adj = 4700 en FREEPDB1
+FALLO optimizer_index_cost_adj de FREEPDB1 = 4700 (por defecto, 100)
+FALLO No queda el valor guardado en el SPFILE de la PDB (se quitó con RESET)
+FALLO La V2 de la búsqueda vuelve a usar IX_T6_PED_CP
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T162625Z_INC-610_verificar.txt
+!! Aún hay comprobaciones en FALLO: sigue el playbook
+== Top 5 sentencias por gets (filtro: t6_cp) ==
+
+SQL_ID         PLAN_HASH       EJEC SEG_TOTAL    MS_EJEC  GETS_EJEC FILAS_EJEC TEXTO
+------------- ---------- ---------- --------- ---------- ---------- ---------- ------------------------------------------
+53mx77snb43uw 2571571058         20       0.4       20.5       5676          1 SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPOR
+a2rmfm3zw61d0  339219083          1       0.0       20.2        517          1 SELECT CASE WHEN COUNT(*) > 0 THEN 'OK ' E
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+Ampliación de la consulta de parámetros, propuesta
+tras observar las limitaciones del filtro ISDEFAULT:
+
+```sql
+SELECT name,
+       value,
+       default_value,
+       isdefault,
+       ispdb_modifiable,
+       issys_modifiable
+FROM v$system_parameter
+WHERE name LIKE 'optimizer%'
+   OR name IN (
+       'cursor_sharing',
+       'db_file_multiblock_read_count'
+   )
+ORDER BY name;
+```
+
+Recuperación del plan mediante las herramientas del kit:
+
+```bash
+t6 plan 53mx77snb43uw
+ls -lt docs/bitacora/lab7/evidencia/herramientas/ | head -8
+```
+
+Diagnóstico complementario con registro SPOOL:
+
+```sql
+SET LINESIZE 220
+SET PAGESIZE 100
+
+SPOOL /tmp/E021_INC-610_diagnostico.txt
+
+PROMPT == INC-610 - E021 - Diagnostico del optimizador ==
+
+SHOW USER
+SHOW CON_NAME
+
+SELECT SYSTIMESTAMP AS momento FROM dual;
+
+SELECT dbid, name FROM v$database;
+
+PROMPT == Configuracion actual de la PDB ==
+
+SELECT name,
+       value,
+       default_value,
+       isdefault,
+       ispdb_modifiable,
+       issys_modifiable
+FROM v$system_parameter
+WHERE name = 'optimizer_index_cost_adj';
+
+PROMPT == Configuracion persistente ==
+
+SELECT sid, name, value, isspecified, con_id
+FROM v$spparameter
+WHERE name = 'optimizer_index_cost_adj';
+
+PROMPT == Plan real con OUTLINE ==
+
+SELECT plan_table_output
+FROM TABLE(
+    DBMS_XPLAN.DISPLAY_CURSOR(
+        '53mx77snb43uw',
+        0,
+        'TYPICAL +PREDICATE +OUTLINE +PEEKED_BINDS'
+    )
+);
+
+SPOOL OFF
+```
+
+Arreglo mínimo propuesto, todavía pendiente de ejecutar:
+
+```sql
+ALTER SYSTEM RESET optimizer_index_cost_adj SCOPE=BOTH;
+```
+
+Documentación oficial consultada por ChatGPT:
+
+https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/ALTER-SYSTEM.html
+
+https://docs.oracle.com/en/database/oracle/oracle-database/26/multi/create-cdb-adv.html
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G del Laboratorio 7. Incidente personalizado INC-610. Alumno E021, semilla 21. Playbook PB-3 — El plan cambió. Runbook RB-1.
+Terminal 1 para las herramientas del kit. Terminal 2 para investigar la configuración del optimizador en FREEPDB1.
+
+- **Propósito (para qué lo necesitaba):** Identificar el parámetro responsable de una regresión simultánea de consultas, estudiar las limitaciones de ISDEFAULT, comprobar la configuración efectiva y persistente, recuperar el plan defectuoso y seleccionar una intervención que restablezca la herencia del parámetro en la PDB.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** La primera consulta a V$SYSTEM_PARAMETER muestra el parámetro responsable debido a las condiciones de filtrado empleadas. La verificación oficial enseña que OPTIMIZER_INDEX_COST_ADJ tenía un valor de 4700 frente al predeterminado de 100.
+
+Este parámetro modifica la valoración relativa de los accesos mediante índices, por lo que puede provocar que el optimizador prefiera recorridos completos. La versión V2 realiza 5.676 lecturas por búsqueda y presenta un tiempo medio de 20,5 milisegundos.
+
+Utilizaré V$SYSTEM_PARAMETER para comprobar el valor efectivo, V$SPPARAMETER para investigar su persistencia y DBMS_XPLAN para examinar el plan real y su outline. El arreglo propuesto consiste en utilizar ALTER SYSTEM RESET con SCOPE=BOTH para eliminar la configuración específica de la PDB, en lugar de limitarme a establecer explícitamente el valor 100.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+Generación del incidente: docs/bitacora/lab7/evidencia/incidentes/20261213T162406Z_INC-610_romper.txt
+
+Verificación inicial: docs/bitacora/lab7/evidencia/incidentes/20261213T162625Z_INC-610_verificar.txt
+
+Evidencia histórica de referencia, correspondiente a INC-606 después de recuperar el índice: docs/bitacora/lab7/evidencia/herramientas/20261213T154750Z_t6-plan.txt
+
+Resultados iniciales:
+
+- Alumno: E021.
+- Semilla: 21.
+- Contenedor: FREEPDB1.
+- Parámetro: optimizer_index_cost_adj.
+- Valor alterado: 4700.
+- Valor predeterminado: 100.
+- Factor de ajuste relativo: 47.
+- AAS máximo mostrado: 0.
+- CPU_COUNT: 2.
+- Semáforo: VERDE.
+- Muestras ASH: 1.
+- Evento: ON CPU.
+- SQL_ID afectado: 53mx77snb43uw.
+- Plan hash: 2571571058.
+- Ejecuciones: 20.
+- Lecturas por ejecución: 5676.
+- Tiempo medio SQL: 20,5 ms.
+- Verificación inicial: 1 OK y 3 FALLO.
+
+La consulta inicial filtrada por ISDEFAULT no permitió localizar el parámetro responsable.
+La salida de dicha consulta se conserva en el primer prompt.
+
+Pendiente de recuperar las rutas exactas de t6 salud, t6 top y t6 plan, así como la evidencia SPOOL del diagnóstico complementario.
+
+No se ha aplicado todavía el arreglo.
+
+## Entrada 62 — INC-610: Confirmación mediante OUTLINE, restauración del parámetro y verificación definitiva
+
+- **Herramienta:** ChatGPT
+
+- **Prompt (literal, copiado tal cual):**
+
+Se agrupan nueve intervenciones relacionadas, incluida la petición de recuperar la entrada 60. Se transcriben los mensajes visibles; los espacios de relleno de SQL*Plus pueden variar respecto al original. El sexto prompt incorpora íntegramente el texto del archivo adjunto.
+
+```text
+==================== PROMPT 1 ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ t6 plan 53mx77snb43uw
+ls -lt docs/bitacora/lab7/evidencia/herramientas/ | head -8
+== 1 · Hijos del cursor 53mx77snb43uw ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 2571571058         20       20.5       5676 Y    N
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  53mx77snb43uw, child number 0
+-------------------------------------
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------
+| Id  | Operation          | Name   | E-Rows | Cost (%CPU)|
+-----------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |        |  1447 (100)|
+|   1 |  SORT AGGREGATE    |        |      1 |            |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |     91 |  1447   (1)|
+-----------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (VARCHAR2(30), CSID=873): '30038'
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("CODIGO_POSTAL"=:B1)
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+
+   SNAP_ID  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC
+---------- ---------- ---------- ---------- ----------
+        49 2982358210      34151        0.3         93
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.
+total 108
+-rw-r--r-- 1 juan_carlos juan_carlos 2013 Dec 13 17:28 20261213T162832Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  740 Dec 13 17:26 20261213T162625Z_t6-top.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 1356 Dec 13 17:26 20261213T162624Z_t6-salud.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  739 Dec 13 17:16 20261213T161602Z_t6-spm.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2353 Dec 13 17:16 20261213T161602Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  609 Dec 13 17:10 20261213T161008Z_t6-spm.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2092 Dec 13 17:10 20261213T161008Z_t6-plan.txt
+
+==================== PROMPT 2 ====================
+
+me he olvidado de la entrada 60, ¿podrías volvermela a redactar? Por favor
+
+==================== PROMPT 3 ====================
+
+17:05:27 E021 SYS@FREE> SET LINESIZE 220
+SET PAGESIZE 100
+
+SPOOL /tmp/E021_INC-610_diagnostico.txt
+
+PROMPT == INC-610 - E021 - Diagnostico del optimizador ==
+
+SHOW USER
+SHOW CON_NAME
+
+SELECT SYSTIMESTAMP AS momento FROM dual;
+
+SELECT dbid, name FROM v$database;
+
+PROMPT == Configuracion actual de la PDB ==
+
+SELECT name,
+       value,
+       default_value,
+       isdefault,
+       ispdb_modifiable,
+       issys_modifiable
+FROM v$system_parameter
+WHERE name = 'optimizer_index_cost_adj';
+
+PROMPT == Configuracion persistente ==
+
+SELECT sid, name, value, isspecified, con_id
+FROM v$spparameter
+WHERE name = 'optimizer_index_cost_adj';
+
+PROMPT == Plan real con OUTLINE ==
+
+SELECT plan_table_output
+FROM TABLE(
+    DBMS_XPLAN.DISPLAY_CURSOR(
+        '53mx77snb43uw',
+        0,
+        'TYPICAL +PREDICATE +OUTLINE +PEEKED_BINDS'
+    )
+);
+
+SPOOL OFF17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> == INC-610 - E021 - Diagnostico del optimizador ==
+17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> USER is "SYS"
+17:05:29 E021 SYS@FREE>
+CON_NAME
+------------------------------
+FREEPDB1
+17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE>
+MOMENTO
+---------------------------------------------------------------------------
+13-DEC-26 05.05.29.701113 PM +00:00
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE>
+      DBID NAME
+---------- ----------------------------------------
+1509902213 FREE
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> == Configuracion actual de la PDB ==
+17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> 17:05:29   2  17:05:29   3  17:05:29   4  17:05:29   5  17:05:29   6  17:05:29   7  17:05:29   8
+NAME                                     VALUE                               DEFAULT_VALUE            ISDEFAULT  ISPDB_MODIFIABLE  ISSYS_MODIFIABLE
+---------------------------------------- ----------------------------------- ----------------------------------- ---------- ----------------- -----------------
+optimizer_index_cost_adj                 4700                                100                      TRUE        TRUE              IMMEDIATE
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> == Configuracion persistente ==
+17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> 17:05:29   2  17:05:29   3
+SID                                                                              NAME                  VALUE                        ISSPEC     CON_ID
+-------------------------------------------------------------------------------- ---------------------------------------- ----------------------------------- ------ ----------
+*                                                                                optimizer_index_cost_adj               4700                                TRUE            3
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> == Plan real con OUTLINE ==
+17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE> 17:05:29   2  17:05:29   3  17:05:29   4  17:05:29   5  17:05:29   6  17:05:29   7  17:05:29   8
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID: 53mx77snb43uw, child number: 0 cannot be found
+
+
+2 rows selected.
+
+17:05:29 E021 SYS@FREE> 17:05:29 E021 SYS@FREE>
+17:05:30 E021 SYS@FREE>
+
+==================== PROMPT 4 ====================
+
+17:09:09 E021 SYS@FREE> SPOOL /tmp/E021_INC-610_diagnostico.txt APPEND
+
+PROMPT == Recuperacion complementaria del OUTLINE ==
+
+SELECT SYSTIMESTAMP AS momento FROM dual;
+
+SELECT sql_id, child_number, plan_hash_value
+FROM v$sql
+WHERE sql_id = '53mx77snb43uw';
+
+SELECT plan_table_output
+FROM TABLE(
+    DBMS_XPLAN.DISPLAY_CURSOR(
+        '53mx77snb43uw',
+        NULL,
+        'TYPICAL +PREDICATE +OUTLINE +PEEKED_BINDS'
+    )
+);
+
+SPOOL OFF17:09:11 E021 SYS@FREE> 17:09:11 E021 SYS@FREE> == Recuperacion complementaria del OUTLINE ==
+17:09:11 E021 SYS@FREE> 17:09:11 E021 SYS@FREE>
+MOMENTO
+---------------------------------------------------------------------------
+13-DEC-26 05.09.11.821288 PM +00:00
+
+1 row selected.
+
+17:09:11 E021 SYS@FREE> 17:09:11 E021 SYS@FREE> 17:09:11   2  17:09:11   3
+SQL_ID        CHILD_NUMBER PLAN_HASH_VALUE
+------------- ------------ ---------------
+53mx77snb43uw            0      2571571058
+
+1 row selected.
+
+17:09:11 E021 SYS@FREE> 17:09:11 E021 SYS@FREE> 17:09:11   2  17:09:11   3  17:09:11   4  17:09:11   5  17:09:11   6  17:09:11   7  17:09:11   8
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  53mx77snb43uw, child number 0
+-------------------------------------
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2571571058
+
+-----------------------------------------------------------------------------
+| Id  | Operation          | Name   | Rows  | Bytes | Cost (%CPU)| Time     |
+-----------------------------------------------------------------------------
+|   0 | SELECT STATEMENT   |        |       |       |  1447 (100)|          |
+|   1 |  SORT AGGREGATE    |        |     1 |    11 |            |          |
+|*  2 |   TABLE ACCESS FULL| PEDIDO |    91 |  1001 |  1447   (1)| 00:00:01 |
+-----------------------------------------------------------------------------
+
+Outline Data
+-------------
+
+  /*+
+      BEGIN_OUTLINE_DATA
+      IGNORE_OPTIM_EMBEDDED_HINTS
+      OPTIMIZER_FEATURES_ENABLE('23.1.0')
+      DB_VERSION('23.1.0')
+      OPT_PARAM('optimizer_index_cost_adj' 4700)
+      ALL_ROWS
+      OUTLINE_LEAF(@"SEL$1")
+      FULL(@"SEL$1" "PEDIDO"@"SEL$1")
+      END_OUTLINE_DATA
+  */
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - :B1 (VARCHAR2(30), CSID=873): '30038'
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter("CODIGO_POSTAL"=:B1)
+
+Hint Report (identified by operation id / Query Block Name / Object Alias):
+Total hints for statement: 1 (E - Syntax error (1))
+---------------------------------------------------------------------------
+
+   1 -  SEL$1
+         E -  t6_cp_v2
+
+
+47 rows selected.
+
+==================== PROMPT 5 ====================
+
+$ incidente INC-610 verificar
+== INC-610 · verificar · alumno E021 · semilla 21
+OK    Incidente INC-610 roto para E021 (semilla 21) el 2026-12-13 16:24 · optimizer_index_cost_adj = 4700 en FREEPDB1
+FALLO optimizer_index_cost_adj de FREEPDB1 = 4700 (por defecto, 100)
+FALLO No queda el valor guardado en el SPFILE de la PDB (se quitó con RESET)
+FALLO La V2 de la búsqueda vuelve a usar IX_T6_PED_CP
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T170902Z_INC-610_verificar.txt
+!! Aún hay comprobaciones en FALLO: sigue el playbook
+
+==================== PROMPT 6 (archivo adjunto) ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ archivo="docs/bitacora/lab7/evidencia/incidentes/$(date -u +%Y%m%dT%H%M%SZ)_INC-610_diagnostico.txt"
+
+docker exec oralab-26ai ls -l /tmp/E021_INC-610_diagnostico.txt &&
+docker cp oralab-26ai:/tmp/E021_INC-610_diagnostico.txt "$archivo" &&
+chmod 644 "$archivo" &&
+echo "$archivo" &&
+cat "$archivo" &&
+sha256sum "$archivo"
+-rw-r--r-- 1 oracle oinstall 18975 Dec 13 17:09 /tmp/E021_INC-610_diagnostico.txt
+Successfully copied 19kB (transferred 21kB) to /home/juan_carlos/oracle-database-lab/docs/bitacora/lab7/evidencia/incidentes/20261213T171058Z_INC-610_diagnostico.txt
+docs/bitacora/lab7/evidencia/incidentes/20261213T171058Z_INC-610_diagnostico.txt
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> PROMPT == INC-610 - E021 - Diagnostico del optimizador ==
+== INC-610 - E021 - Diagnostico del optimizador ==
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> SHOW USER
+USER is "SYS"
+17:05:29 E021 SYS@FREE> SHOW CON_NAME
+
+CON_NAME                                                                                                                                                                                                    
+------------------------------                                                                                                                                                                              
+FREEPDB1                                                                                                                                                                                                    
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> SELECT SYSTIMESTAMP AS momento FROM dual;
+
+MOMENTO                                                                                                                                                                                                     
+---------------------------------------------------------------------------                                                                                                                                 
+13-DEC-26 05.05.29.701113 PM +00:00                                                                                                                                                                         
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> SELECT dbid, name FROM v$database;
+
+      DBID NAME                                                                                                                                                                                             
+---------- ----------------------------------------                                                                                                                                                         
+1509902213 FREE                                                                                                                                                                                             
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> PROMPT == Configuracion actual de la PDB ==
+== Configuracion actual de la PDB ==
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> SELECT name,
+17:05:29   2         value,
+17:05:29   3         default_value,
+17:05:29   4         isdefault,
+17:05:29   5         ispdb_modifiable,
+17:05:29   6         issys_modifiable
+17:05:29   7  FROM v$system_parameter
+17:05:29   8  WHERE name = 'optimizer_index_cost_adj';
+
+NAME                                     VALUE                               DEFAULT_VALUE                       ISDEFAULT  ISPDB_MODIFIABLE  ISSYS_MODIFIABLE                                              
+---------------------------------------- ----------------------------------- ----------------------------------- ---------- ----------------- -----------------                                             
+optimizer_index_cost_adj                 4700                                100                                 TRUE       TRUE              IMMEDIATE                                                     
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> PROMPT == Configuracion persistente ==
+== Configuracion persistente ==
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> SELECT sid, name, value, isspecified, con_id
+17:05:29   2  FROM v$spparameter
+17:05:29   3  WHERE name = 'optimizer_index_cost_adj';
+
+SID                                                                              NAME                                     VALUE                               ISSPEC     CON_ID                             
+-------------------------------------------------------------------------------- ---------------------------------------- ----------------------------------- ------ ----------                             
+*                                                                                optimizer_index_cost_adj                 4700                                TRUE            3                             
+
+1 row selected.
+
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> PROMPT == Plan real con OUTLINE ==
+== Plan real con OUTLINE ==
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> SELECT plan_table_output
+17:05:29   2  FROM TABLE(
+17:05:29   3      DBMS_XPLAN.DISPLAY_CURSOR(
+17:05:29   4          '53mx77snb43uw',
+17:05:29   5          0,
+17:05:29   6          'TYPICAL +PREDICATE +OUTLINE +PEEKED_BINDS'
+17:05:29   7      )
+17:05:29   8  );
+
+PLAN_TABLE_OUTPUT                                                                                                                                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID: 53mx77snb43uw, child number: 0 cannot be found                                                                                                                                                      
+                                                                                                                                                                                                            
+
+2 rows selected.
+
+17:05:29 E021 SYS@FREE>
+17:05:29 E021 SYS@FREE> SPOOL OFF
+17:09:11 E021 SYS@FREE>
+17:09:11 E021 SYS@FREE> PROMPT == Recuperacion complementaria del OUTLINE ==
+== Recuperacion complementaria del OUTLINE ==
+17:09:11 E021 SYS@FREE>
+17:09:11 E021 SYS@FREE> SELECT SYSTIMESTAMP AS momento FROM dual;
+
+MOMENTO                                                                                                                                                                                                     
+---------------------------------------------------------------------------                                                                                                                                 
+13-DEC-26 05.09.11.821288 PM +00:00                                                                                                                                                                         
+
+1 row selected.
+
+17:09:11 E021 SYS@FREE>
+17:09:11 E021 SYS@FREE> SELECT sql_id, child_number, plan_hash_value
+17:09:11   2  FROM v$sql
+17:09:11   3  WHERE sql_id = '53mx77snb43uw';
+
+SQL_ID        CHILD_NUMBER PLAN_HASH_VALUE                                                                                                                                                                  
+------------- ------------ ---------------                                                                                                                                                                  
+53mx77snb43uw            0      2571571058                                                                                                                                                                  
+
+1 row selected.
+
+17:09:11 E021 SYS@FREE>
+17:09:11 E021 SYS@FREE> SELECT plan_table_output
+17:09:11   2  FROM TABLE(
+17:09:11   3      DBMS_XPLAN.DISPLAY_CURSOR(
+17:09:11   4          '53mx77snb43uw',
+17:09:11   5          NULL,
+17:09:11   6          'TYPICAL +PREDICATE +OUTLINE +PEEKED_BINDS'
+17:09:11   7      )
+17:09:11   8  );
+
+PLAN_TABLE_OUTPUT                                                                                                                                                                                           
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  53mx77snb43uw, child number 0                                                                                                                                                                       
+-------------------------------------                                                                                                                                                                       
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE                                                                                                                                          
+CODIGO_POSTAL = :B1                                                                                                                                                                                         
+                                                                                                                                                                                                            
+Plan hash value: 2571571058                                                                                                                                                                                 
+                                                                                                                                                                                                            
+-----------------------------------------------------------------------------                                                                                                                               
+| Id  | Operation          | Name   | Rows  | Bytes | Cost (%CPU)| Time     |                                                                                                                               
+-----------------------------------------------------------------------------                                                                                                                               
+|   0 | SELECT STATEMENT   |        |       |       |  1447 (100)|          |                                                                                                                               
+|   1 |  SORT AGGREGATE    |        |     1 |    11 |            |          |                                                                                                                               
+|*  2 |   TABLE ACCESS FULL| PEDIDO |    91 |  1001 |  1447   (1)| 00:00:01 |                                                                                                                               
+-----------------------------------------------------------------------------                                                                                                                               
+                                                                                                                                                                                                            
+Outline Data                                                                                                                                                                                                
+-------------                                                                                                                                                                                               
+                                                                                                                                                                                                            
+  /*+                                                                                                                                                                                                       
+      BEGIN_OUTLINE_DATA                                                                                                                                                                                    
+      IGNORE_OPTIM_EMBEDDED_HINTS                                                                                                                                                                           
+      OPTIMIZER_FEATURES_ENABLE('23.1.0')                                                                                                                                                                   
+      DB_VERSION('23.1.0')                                                                                                                                                                                  
+      OPT_PARAM('optimizer_index_cost_adj' 4700)                                                                                                                                                            
+      ALL_ROWS                                                                                                                                                                                              
+      OUTLINE_LEAF(@"SEL$1")                                                                                                                                                                                
+      FULL(@"SEL$1" "PEDIDO"@"SEL$1")                                                                                                                                                                       
+      END_OUTLINE_DATA                                                                                                                                                                                      
+  */                                                                                                                                                                                                        
+                                                                                                                                                                                                            
+Peeked Binds (identified by position):                                                                                                                                                                      
+--------------------------------------                                                                                                                                                                      
+                                                                                                                                                                                                            
+   1 - :B1 (VARCHAR2(30), CSID=873): '30038'                                                                                                                                                                
+                                                                                                                                                                                                            
+Predicate Information (identified by operation id):                                                                                                                                                         
+---------------------------------------------------                                                                                                                                                         
+                                                                                                                                                                                                            
+   2 - filter("CODIGO_POSTAL"=:B1)                                                                                                                                                                          
+                                                                                                                                                                                                            
+Hint Report (identified by operation id / Query Block Name / Object Alias):                                                                                                                                 
+Total hints for statement: 1 (E - Syntax error (1))                                                                                                                                                         
+---------------------------------------------------------------------------                                                                                                                                 
+                                                                                                                                                                                                            
+   1 -  SEL$1                                                                                                                                                                                               
+         E -  t6_cp_v2                                                                                                                                                                                      
+                                                                                                                                                                                                            
+
+47 rows selected.
+
+17:09:11 E021 SYS@FREE>
+17:09:11 E021 SYS@FREE> SPOOL OFF
+88132bc6e0091cc199b25b73f5c1f1cb2565103eb59993c65a80a0d1113a76a6  docs/bitacora/lab7/evidencia/incidentes/20261213T171058Z_INC-610_diagnostico.txt
+==================== PROMPT 7 ====================
+
+17:12:05 E021 SYS@FREE> SHOW USER
+SHOW CON_NAMEUSER is "SYS"
+17:12:07 E021 SYS@FREE>
+
+CON_NAME
+------------------------------
+FREEPDB1
+17:12:07 E021 SYS@FREE> SET LINESIZE 220
+SET PAGESIZE 100
+
+SPOOL /tmp/E021_INC-610_arreglo.txt
+
+PROMPT == INC-610 - E021 - Arreglo minimo del optimizador ==
+
+SHOW USER
+SHOW CON_NAME
+
+SELECT SYSTIMESTAMP AS momento FROM dual;
+
+SELECT dbid, name FROM v$database;
+
+PROMPT == Configuracion efectiva anterior ==
+
+SELECT name, value, default_value, isdefault
+FROM v$system_parameter
+WHERE name = 'optimizer_index_cost_adj';
+
+PROMPT == Configuracion persistente anterior ==
+
+SELECT sid, name, value, isspecified, con_id
+FROM v$spparameter
+WHERE name = 'optimizer_index_cost_adj';
+
+PROMPT == Restauracion de la herencia del parametro ==
+
+ALTER SYSTEM RESET optimizer_index_cost_adj SCOPE=BOTH;
+
+PROMPT == Configuracion efectiva posterior ==
+
+SELECT name, value, default_value, isdefault
+FROM v$system_parameter
+WHERE name = 'optimizer_index_cost_adj';
+
+PROMPT == Configuracion persistente posterior ==
+
+SELECT sid, name, value, isspecified, con_id
+FROM v$spparameter
+WHERE name = 'optimizer_index_cost_adj';
+
+SPOOL OFF17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> == INC-610 - E021 - Arreglo minimo del optimizador ==
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> USER is "SYS"
+17:12:13 E021 SYS@FREE>
+CON_NAME
+------------------------------
+FREEPDB1
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE>
+MOMENTO
+---------------------------------------------------------------------------
+13-DEC-26 05.12.13.486650 PM +00:00
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE>
+      DBID NAME
+---------- ----------------------------------------
+1509902213 FREE
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> == Configuracion efectiva anterior ==
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> 17:12:13   2  17:12:13   3
+NAME                                     VALUE                               DEFAULT_VALUE            ISDEFAULT
+---------------------------------------- ----------------------------------- ----------------------------------- ----------
+optimizer_index_cost_adj                 4700                                100                      TRUE
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> == Configuracion persistente anterior ==
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> 17:12:13   2  17:12:13   3
+SID                                                                              NAME                  VALUE                        ISSPEC     CON_ID
+-------------------------------------------------------------------------------- ---------------------------------------- ----------------------------------- ------ ----------
+*                                                                                optimizer_index_cost_adj               4700                                TRUE            3
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> == Restauracion de la herencia del parametro ==
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE>
+System altered.
+
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> == Configuracion efectiva posterior ==
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> 17:12:13   2  17:12:13   3
+NAME                                     VALUE                               DEFAULT_VALUE            ISDEFAULT
+---------------------------------------- ----------------------------------- ----------------------------------- ----------
+optimizer_index_cost_adj                 100                                 100                      TRUE
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> == Configuracion persistente posterior ==
+17:12:13 E021 SYS@FREE> 17:12:13 E021 SYS@FREE> 17:12:13   2  17:12:13   3
+SID                                                                              NAME                  VALUE                        ISSPEC     CON_ID
+-------------------------------------------------------------------------------- ---------------------------------------- ----------------------------------- ------ ----------
+*                                                                                optimizer_index_cost_adj                                                   FALSE           3
+
+1 row selected.
+
+==================== PROMPT 8 ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ archivo="docs/bitacora/lab7/evidencia/incidentes/$(date -u +%Y%m%dT%H%M%SZ)_INC-610_arreglo.txt"
+
+docker exec oralab-26ai ls -l /tmp/E021_INC-610_arreglo.txt &&
+docker cp oralab-26ai:/tmp/E021_INC-610_arreglo.txt "$archivo" &&
+chmod 644 "$archivo" &&
+echo "$archivo" &&
+cat "$archivo" &&
+sha256sum "$archivo"
+-rw-r--r-- 1 oracle oinstall 6822 Dec 13 17:12 /tmp/E021_INC-610_arreglo.txt
+Successfully copied 6.82kB (transferred 8.7kB) to /home/juan_carlos/oracle-database-lab/docs/bitacora/lab7/evidencia/incidentes/20261213T171305Z_INC-610_arreglo.txt
+docs/bitacora/lab7/evidencia/incidentes/20261213T171305Z_INC-610_arreglo.txt
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> PROMPT == INC-610 - E021 - Arreglo minimo del optimizador ==
+== INC-610 - E021 - Arreglo minimo del optimizador ==
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> SHOW USER
+USER is "SYS"
+17:12:13 E021 SYS@FREE> SHOW CON_NAME
+
+CON_NAME
+------------------------------
+FREEPDB1
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> SELECT SYSTIMESTAMP AS momento FROM dual;
+
+MOMENTO
+---------------------------------------------------------------------------
+13-DEC-26 05.12.13.486650 PM +00:00
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> SELECT dbid, name FROM v$database;
+
+      DBID NAME
+---------- ----------------------------------------
+1509902213 FREE
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> PROMPT == Configuracion efectiva anterior ==
+== Configuracion efectiva anterior ==
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> SELECT name, value, default_value, isdefault
+17:12:13   2  FROM v$system_parameter
+17:12:13   3  WHERE name = 'optimizer_index_cost_adj';
+
+NAME                                     VALUE                               DEFAULT_VALUE                       ISDEFAULT
+---------------------------------------- ----------------------------------- ----------------------------------- ----------
+optimizer_index_cost_adj                 4700                                100                                 TRUE
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> PROMPT == Configuracion persistente anterior ==
+== Configuracion persistente anterior ==
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> SELECT sid, name, value, isspecified, con_id
+17:12:13   2  FROM v$spparameter
+17:12:13   3  WHERE name = 'optimizer_index_cost_adj';
+
+SID                                                                              NAME                                     VALUE                               ISSPEC     CON_ID
+-------------------------------------------------------------------------------- ---------------------------------------- ----------------------------------- ------ ----------
+*                                                                                optimizer_index_cost_adj                 4700                                TRUE            3
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> PROMPT == Restauracion de la herencia del parametro ==
+== Restauracion de la herencia del parametro ==
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> ALTER SYSTEM RESET optimizer_index_cost_adj SCOPE=BOTH;
+
+System altered.
+
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> PROMPT == Configuracion efectiva posterior ==
+== Configuracion efectiva posterior ==
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> SELECT name, value, default_value, isdefault
+17:12:13   2  FROM v$system_parameter
+17:12:13   3  WHERE name = 'optimizer_index_cost_adj';
+
+NAME                                     VALUE                               DEFAULT_VALUE                       ISDEFAULT
+---------------------------------------- ----------------------------------- ----------------------------------- ----------
+optimizer_index_cost_adj                 100                                 100                                 TRUE
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> PROMPT == Configuracion persistente posterior ==
+== Configuracion persistente posterior ==
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> SELECT sid, name, value, isspecified, con_id
+17:12:13   2  FROM v$spparameter
+17:12:13   3  WHERE name = 'optimizer_index_cost_adj';
+
+SID                                                                              NAME                                     VALUE                               ISSPEC     CON_ID
+-------------------------------------------------------------------------------- ---------------------------------------- ----------------------------------- ------ ----------
+*                                                                                optimizer_index_cost_adj                                                     FALSE           3
+
+1 row selected.
+
+17:12:13 E021 SYS@FREE>
+17:12:13 E021 SYS@FREE> SPOOL OFF
+a2e98919c81e1e92ebe77f182049914de3b5a6c4381b8c2567c82776ccf25612  docs/bitacora/lab7/evidencia/incidentes/20261213T171305Z_INC-610_arreglo.txt
+
+==================== PROMPT 9 ====================
+
+juan_carlos@DESKTOP-QI73K2U ~/oracle-database-lab (perf/7-optimizacion)
+$ incidente INC-610 verificar
+t6 plan 53mx77snb43uw
+t6 top 5 gets t6_cp
+ls -lt docs/bitacora/lab7/evidencia/herramientas/ | head -8
+== INC-610 · verificar · alumno E021 · semilla 21
+OK    Incidente INC-610 roto para E021 (semilla 21) el 2026-12-13 16:24 · optimizer_index_cost_adj = 4700 en FREEPDB1
+OK    optimizer_index_cost_adj de FREEPDB1 = 100 (por defecto, 100)
+OK    No queda el valor guardado en el SPFILE de la PDB (se quitó con RESET)
+OK    La V2 de la búsqueda vuelve a usar IX_T6_PED_CP
+   evidencia: docs/bitacora/lab7/evidencia/incidentes/20261213T171331Z_INC-610_verificar.txt
+== 1 · Hijos del cursor 53mx77snb43uw ==
+
+      HIJO  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC BSEN BAWR
+---------- ---------- ---------- ---------- ---------- ---- ----
+BASELINE
+--------------------------------------------------------------------------------------------------------------------------------
+         0 2982358210         20        1.8        199 Y    N
+
+== 2 · Plan real (ALLSTATS LAST) con predicados y variables de enlace observadas ==
+
+PLAN_TABLE_OUTPUT
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID  53mx77snb43uw, child number 0
+-------------------------------------
+SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPORTE) FROM T6.PEDIDO WHERE
+CODIGO_POSTAL = :B1
+
+Plan hash value: 2982358210
+
+-----------------------------------------------------------------------------------
+| Id  | Operation                            | Name         | E-Rows | Cost (%CPU)|
+-----------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT                     |              |        |    94 (100)|
+|   1 |  SORT AGGREGATE                      |              |      1 |            |
+|   2 |   TABLE ACCESS BY INDEX ROWID BATCHED| PEDIDO       |     91 |    94   (0)|
+|*  3 |    INDEX RANGE SCAN                  | IX_T6_PED_CP |     91 |     3   (0)|
+-----------------------------------------------------------------------------------
+
+Peeked Binds (identified by position):
+--------------------------------------
+
+   1 - (VARCHAR2(30), CSID=873): '30038'
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   3 - access("CODIGO_POSTAL"=:B1)
+
+== 3 · Historia del plan en AWR (si la sentencia llegó a una instantánea) ==
+
+   SNAP_ID  PLAN_HASH       EJEC    MS_EJEC  GETS_EJEC
+---------- ---------- ---------- ---------- ----------
+        49 2982358210      34151        0.3         93
+-- ¿Dos plan_hash distintos para el mismo SQL_ID? El plan ha cambiado: playbook PB-3.
+== Top 5 sentencias por gets (filtro: t6_cp) ==
+
+SQL_ID         PLAN_HASH       EJEC SEG_TOTAL    MS_EJEC  GETS_EJEC FILAS_EJEC TEXTO
+------------- ---------- ---------- --------- ---------- ---------- ---------- ------------------------------------------
+53mx77snb43uw 2982358210         20       0.0        1.8        199          1 SELECT /*+ t6_cp_v2 */ COUNT(*), SUM(IMPOR
+a2rmfm3zw61d0  339219083          1       0.0       19.5        516          1 SELECT CASE WHEN COUNT(*) > 0 THEN 'OK ' E
+-- Siguiente paso: «t6 plan SQL_ID» para ver el plan real de la que más pesa.
+total 116
+-rw-r--r-- 1 juan_carlos juan_carlos  740 Dec 13 18:13 20261213T171332Z_t6-top.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2265 Dec 13 18:13 20261213T171331Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2013 Dec 13 17:28 20261213T162832Z_t6-plan.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  740 Dec 13 17:26 20261213T162625Z_t6-top.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 1356 Dec 13 17:26 20261213T162624Z_t6-salud.txt
+-rw-r--r-- 1 juan_carlos juan_carlos  739 Dec 13 17:16 20261213T161602Z_t6-spm.txt
+-rw-r--r-- 1 juan_carlos juan_carlos 2353 Dec 13 17:16 20261213T161602Z_t6-plan.txt
+
+```
+
+- **Código recibido (el fragmento, o la ruta del archivo donde está):**
+
+Recuperación de la entrada 60 (sin repetir el diagnóstico):
+
+```bash
+grep -n '^## Entrada 61' docs/bitacora/lab7-ia.md
+nano +99999 docs/bitacora/lab7-ia.md
+grep -n '^## Entrada' docs/bitacora/lab7-ia.md | tail -6
+```
+
+El bloque inicial de diagnóstico con SPOOL se recoge en la entrada 61. Fue ejecutado sin modificar parámetros. Ante la ausencia del cursor se propuso repetir la verificación y recuperar el OUTLINE:
+
+```bash
+incidente INC-610 verificar
+```
+
+```sql
+SPOOL /tmp/E021_INC-610_diagnostico.txt APPEND
+
+PROMPT == Recuperacion complementaria del OUTLINE ==
+
+SELECT SYSTIMESTAMP AS momento FROM dual;
+
+SELECT sql_id, child_number, plan_hash_value
+FROM v$sql
+WHERE sql_id = '53mx77snb43uw';
+
+SELECT plan_table_output
+FROM TABLE(
+    DBMS_XPLAN.DISPLAY_CURSOR(
+        '53mx77snb43uw',
+        NULL,
+        'TYPICAL +PREDICATE +OUTLINE +PEEKED_BINDS'
+    )
+);
+
+SPOOL OFF
+```
+
+Recuperación del diagnóstico:
+
+```bash
+archivo="docs/bitacora/lab7/evidencia/incidentes/$(date -u +%Y%m%dT%H%M%SZ)_INC-610_diagnostico.txt"
+
+docker exec oralab-26ai ls -l /tmp/E021_INC-610_diagnostico.txt &&
+docker cp oralab-26ai:/tmp/E021_INC-610_diagnostico.txt "$archivo" &&
+chmod 644 "$archivo" &&
+echo "$archivo" &&
+cat "$archivo" &&
+sha256sum "$archivo"
+```
+
+Comprobación de sesión y reparación:
+
+```sql
+SHOW USER
+SHOW CON_NAME
+```
+
+```sql
+SET LINESIZE 220
+SET PAGESIZE 100
+
+SPOOL /tmp/E021_INC-610_arreglo.txt
+
+PROMPT == INC-610 - E021 - Arreglo minimo del optimizador ==
+
+SHOW USER
+SHOW CON_NAME
+
+SELECT SYSTIMESTAMP AS momento FROM dual;
+
+SELECT dbid, name FROM v$database;
+
+PROMPT == Configuracion efectiva anterior ==
+
+SELECT name, value, default_value, isdefault
+FROM v$system_parameter
+WHERE name = 'optimizer_index_cost_adj';
+
+PROMPT == Configuracion persistente anterior ==
+
+SELECT sid, name, value, isspecified, con_id
+FROM v$spparameter
+WHERE name = 'optimizer_index_cost_adj';
+
+PROMPT == Restauracion de la herencia del parametro ==
+
+ALTER SYSTEM RESET optimizer_index_cost_adj SCOPE=BOTH;
+
+PROMPT == Configuracion efectiva posterior ==
+
+SELECT name, value, default_value, isdefault
+FROM v$system_parameter
+WHERE name = 'optimizer_index_cost_adj';
+
+PROMPT == Configuracion persistente posterior ==
+
+SELECT sid, name, value, isspecified, con_id
+FROM v$spparameter
+WHERE name = 'optimizer_index_cost_adj';
+
+SPOOL OFF
+```
+
+Recuperación de la evidencia de reparación:
+
+```bash
+archivo="docs/bitacora/lab7/evidencia/incidentes/$(date -u +%Y%m%dT%H%M%SZ)_INC-610_arreglo.txt"
+
+docker exec oralab-26ai ls -l /tmp/E021_INC-610_arreglo.txt &&
+docker cp oralab-26ai:/tmp/E021_INC-610_arreglo.txt "$archivo" &&
+chmod 644 "$archivo" &&
+echo "$archivo" &&
+cat "$archivo" &&
+sha256sum "$archivo"
+```
+
+Verificación final:
+
+```bash
+incidente INC-610 verificar
+t6 plan 53mx77snb43uw
+t6 top 5 gets t6_cp
+ls -lt docs/bitacora/lab7/evidencia/herramientas/ | head -8
+```
+
+- **Dónde lo usé (parte, script o pregunta):** Parte G, INC-610, alumno E021, semilla 21. PB-3 y RB-1. 
+Terminal 1 para las herramientas del kit y recuperación de evidencias; terminal 2 (SYS en FREEPDB1) para diagnóstico y reparación. También recuperación documental de la entrada 60.
+
+- **Propósito (para qué lo necesitaba):**
+
+Confirmar el parámetro alterado y su persistencia, recuperar el OUTLINE, conservar la trazabilidad del diagnóstico, restaurar la configuración heredada y verificar la recuperación del acceso mediante índice sin modificar el código ni los índices.
+
+- **Qué hace (con mis palabras; línea a línea si es SQL corto):** Poder identificar el parámetro OPTIMIZER_INDEX_COST_ADJ presentaba un valor de 4700 en FREEPDB1 frente al predeterminado de 100. Mediante V$SYSTEM_PARAMETER y V$SPPARAMETER he comprobado tanto su valor efectivo como su configuración persistente.
+
+La primera recuperación del OUTLINE no encontró el cursor. Por ello, fue repetida la verificación del incidente y se recuperó posteriormente el plan mediante DBMS_XPLAN.DISPLAY_CURSOR. El OUTLINE confirmó la presencia de OPT_PARAM con el valor 4700 y el recorrido completo de PEDIDO.
+
+Fue ejecutado ALTER SYSTEM RESET con SCOPE=BOTH dentro de FREEPDB1, eliminando la configuración explícita del parámetro y recuperando el valor 100.
+
+Finalmente, la verificación oficial confirmó que la versión V2 volvía a utilizar IX_T6_PED_CP. Las lecturas disminuyeron de 5.676 a 199 y el tiempo medio SQL de 20,5 a 1,8 milisegundos. La intervención quedó registrada mediante SPOOL y conservé sus evidencias con las correspondientes huellas SHA-256.
+
+- **Evidencia de ejecución (archivo de docs/bitacora/lab7/evidencia con mi cabecera):**
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T162406Z_INC-610_romper.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T162624Z_t6-salud.txt
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T162625Z_INC-610_verificar.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T162625Z_t6-top.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T162832Z_t6-plan.txt
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T170902Z_INC-610_verificar.txt
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T171058Z_INC-610_diagnostico.txt
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T171305Z_INC-610_arreglo.txt
+
+docs/bitacora/lab7/evidencia/incidentes/20261213T171331Z_INC-610_verificar.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T171331Z_t6-plan.txt
+
+docs/bitacora/lab7/evidencia/herramientas/20261213T171332Z_t6-top.txt
+
+SHA-256 del diagnóstico: `88132bc6e0091cc199b25b73f5c1f1cb2565103eb59993c65a80a0d1113a76a6`.
+
+SHA-256 del arreglo: `a2e98919c81e1e92ebe77f182049914de3b5a6c4381b8c2567c82776ccf25612`.
+
+Resultados registrados:
+
+- El filtro inicial por ISDEFAULT = FALSE no encontró el parámetro; la consulta específica mostró ISDEFAULT = TRUE pese al valor 4700.
+- V$SPPARAMETER: CON_ID 3, SID *, ISSPECIFIED TRUE antes; FALSE y VALUE vacío después.
+- La primera consulta DISPLAY_CURSOR no encontró el hijo 0. Se conservó ese resultado y se recuperó el cursor tras repetir la verificación. No se conoce la causa exacta de su ausencia inicial.
+- OUTLINE anterior: OPT_PARAM('optimizer_index_cost_adj' 4700), FULL(@"SEL$1" "PEDIDO"@"SEL$1").
+- RESET SCOPE=BOTH aplicado a las 17:12:13 UTC del 13/12/2026, SYS, FREEPDB1, DBID 1509902213. System altered. Valor efectivo 4700 → 100.
+- SQL_ID 53mx77snb43uw; plan 2571571058 → 2982358210; TABLE ACCESS FULL → INDEX RANGE SCAN IX_T6_PED_CP y TABLE ACCESS BY INDEX ROWID BATCHED.
+- Predicado FILTER → ACCESS; bind VARCHAR2(30) '30038'; E-Rows 91 antes y después.
+- 20 ejecuciones por medición; lecturas 5676 → 199; tiempo medio SQL 20,5 → 1,8 ms; coste estimado 1447 → 94. Reducción de lecturas 96,49 %, tiempo 91,22 %, coste 93,50 % (calculados sobre valores mostrados).
+- Verificación final 4 OK, 0 FALLO. No se ha medido independientemente la recuperación de todas las pantallas mencionadas por el ticket; se acredita la consulta V2 y la configuración de la PDB.
+- Las evidencias manuales contienen cabecera personalizada; no sustituyen las oficiales del kit.
+- La petición de recuperar la entrada 60 es documental, sin ejecución SQL adicional.
