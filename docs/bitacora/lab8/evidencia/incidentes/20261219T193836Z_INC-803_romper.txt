@@ -1,0 +1,4 @@
+== EVIDENCIA alumno=E021 hora=2026-12-19T19:38:36Z origen=t8/INC-803_romper
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-19T19:23:59 scn=6016404
+== INC-803 · romper · alumno E021 · semilla 21
+Roto: la baja de la cuenta 10121 no termina.
