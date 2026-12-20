@@ -1,0 +1,20 @@
+== EVIDENCIA alumno=E021 hora=2026-12-19T19:24:02Z origen=t8/C12_solucionar
+== EVIDENCIA contenedor=9facb78e8b70 dbid=1509902213 arranque=2026-12-19T19:23:59 scn=6013542
+
+==================== C12 · solucionar · arrancar la instancia y abrir las PDB ====================
+  1.1  DBA | ORACLE instance started.
+  1.2  DBA | Total System Global Area 1603398928 bytes
+  1.2  DBA | Fixed Size		    5033232 bytes
+  1.2  DBA | Variable Size		  486539264 bytes
+  1.2  DBA | Database Buffers	 1107296256 bytes
+  1.2  DBA | Redo Buffers		    4530176 bytes
+  1.3  DBA | Database mounted.
+  3.3  DBA | Database opened.
+  3.3  DBA | Pluggable database altered.
+  3.4  DBA | HORA	 MESSAGE_TEXT
+  3.4  DBA | -------- ----------------------------------------------------------------------------------------------------
+  3.4  DBA | 19:24:00 *** 2026-12-19T19:24:00.585314+00:00
+  3.4  DBA | 	 Crash Recovery excluding pdb 2 which was cleanly closed.
+  3.4  DBA | 19:24:00 Started redo application at
+  3.4  DBA | 19:24:01 Completed redo application of 35.88MB
+  3.4  DBA | 19:24:01 Completed crash recovery at
